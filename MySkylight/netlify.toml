@@ -1,6 +1,15 @@
 [build]
   command = "next build"
   publish = ".next"
+  # Skip the build when nothing that goes into it changed: a commit that only
+  # touches docs or the README used to cost a full build and eat the monthly
+  # build minutes (the Netlify account is shared across apps). Exit 0 skips, exit
+  # 1 builds (Netlify's rule). It builds when the app folder (MySkylight/, which includes this file) changed, and it
+  # FAILS OPEN: any git failure (no previous deploy, an unreachable commit) is
+  # forced to exit 1, so it builds rather than skips. Absolute paths from
+  # `git rev-parse`, so the directory Netlify runs it from does not matter.
+  # Build hooks and manual deploys are never skipped.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- $(git rev-parse --show-toplevel)/MySkylight && exit 0 || exit 1"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
