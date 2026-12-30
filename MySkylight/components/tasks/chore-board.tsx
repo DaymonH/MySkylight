@@ -55,7 +55,7 @@ import { StarPop } from "@/components/tasks/star-pop"
 import { AllDoneCelebration } from "@/components/tasks/all-done-celebration"
 import { cn } from "@/lib/utils"
 import { ApiError, isDefiniteClientError } from "@/lib/api-client"
-import { routineAccent, fillWithText, readableTextOn } from "@/lib/colors"
+import { routineAccent, fillWithText, readableTextOn, personBand } from "@/lib/colors"
 import {
   type ChoreFilters,
   DEFAULT_FILTERS,
@@ -525,11 +525,16 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
                 return (
                   <section
                     key={member.id}
-                    className="bg-card ring-foreground/5 relative flex flex-col gap-4 rounded-3xl p-5 shadow-sm ring-1"
+                    className="bg-card ring-foreground/5 relative flex flex-col gap-4 rounded-3xl p-5 shadow-sm ring-1 [--panel-pad:1.25rem]"
                   >
                     <AllDoneCelebration active={allDone} />
-                    <header className="flex items-center gap-3">
+                    <header
+                      data-ui="person-head"
+                      className="flex items-center gap-3"
+                      style={personBand(member.color)}
+                    >
                       <span
+                        data-ui="avatar"
                         className="flex size-12 items-center justify-center rounded-full text-lg font-semibold"
                         style={{ ...fillWithText(member.color) }}
                       >
@@ -558,6 +563,7 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
                       </div>
                       {starsByMember.has(member.id) && (
                         <span
+                          data-ui="stars"
                           className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-base font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
                           title="Stars available to spend"
                         >
@@ -868,6 +874,7 @@ function ChoreRow({
     <div className="relative flex items-stretch gap-1.5">
       <StarPop amount={stars} popKey={popKey} />
       <button
+        data-ui="chore"
         type="button"
         onClick={() => {
           if (!done) setPopKey((k) => k + 1)

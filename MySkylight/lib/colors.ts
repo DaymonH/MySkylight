@@ -106,6 +106,12 @@ export function fillWithText(hex: string): { backgroundColor: string; color: str
   return { backgroundColor: fill, color }
 }
 
+/** The colour band the "bold" look draws behind a person's name (see app/looks.css). */
+export function personBand(hex: string) {
+  const { backgroundColor, color } = fillWithText(hex)
+  return { "--person": backgroundColor, "--on-person": color } as Record<string, string>
+}
+
 /** WCAG relative luminance of `#rrggbb`, or null for anything else. */
 function luminance(hex: string): number | null {
   if (!/^#[0-9a-f]{6}$/i.test(hex ?? "")) return null

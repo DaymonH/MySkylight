@@ -20,7 +20,7 @@ import { AllDoneCelebration } from "@/components/tasks/all-done-celebration"
 import { StarPop } from "@/components/tasks/star-pop"
 import { ScrollHint } from "@/components/today/scroll-hint"
 import { MEAL_SLOTS } from "@/lib/types/meal"
-import { fillWithText, readableTextOn } from "@/lib/colors"
+import { fillWithText, readableTextOn, personBand } from "@/lib/colors"
 import { dayCount, timeOn } from "@/lib/event-days"
 import { cn } from "@/lib/utils"
 import type { MemberBrief, OccurrenceOut } from "@/lib/types/calendar"
@@ -56,7 +56,7 @@ function Header({
     <header className="flex items-end justify-between gap-6">
       <div>
         <p className="text-muted-foreground text-lg font-medium">{greeting(now.getHours())}</p>
-        <p className="font-heading text-7xl leading-none font-semibold tracking-tight tabular-nums">
+        <p data-ui="clock" className="font-heading text-7xl leading-none font-semibold tracking-tight tabular-nums">
           {now.toLocaleTimeString(undefined, timeFmt)}
         </p>
         <p className="text-muted-foreground mt-2 text-xl">
@@ -163,6 +163,7 @@ function Schedule({
             const isPast = !o.all_day && end <= nowMs
             return (
               <li
+                data-ui="event"
                 key={`${o.event_id}:${o.occurrence_date}`}
                 className={cn(
                   "flex items-center gap-3 rounded-2xl border-l-4 px-4 py-3",
@@ -235,6 +236,7 @@ function ChoreLine({
     <li className="relative">
       <StarPop amount={occurrence.star_value} popKey={popKey} />
       <button
+        data-ui="chore"
         type="button"
         aria-pressed={done}
         onClick={() => {
@@ -381,8 +383,13 @@ function Chores({
                 className="bg-card ring-foreground/5 relative flex flex-col gap-3 rounded-3xl p-4 shadow-sm ring-1"
               >
                 <AllDoneCelebration active={allDone} />
-                <div className="flex items-center gap-3">
+                <div
+                  data-ui="person-head"
+                  className="flex items-center gap-3"
+                  style={personBand(member.color)}
+                >
                   <span
+                    data-ui="avatar"
                     className="flex size-11 items-center justify-center rounded-full text-base font-semibold"
                     style={{ ...fillWithText(member.color) }}
                   >
@@ -411,7 +418,7 @@ function Chores({
                     )}
                   </div>
                   {stars.has(member.id) && (
-                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-base font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                    <span data-ui="stars" className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-base font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
                       <StarIcon className="size-4 fill-amber-400 text-amber-400" />
                       {stars.get(member.id)}
                     </span>

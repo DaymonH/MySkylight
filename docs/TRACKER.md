@@ -382,6 +382,8 @@ Goal: notifications, offline, accessibility, performance, deploy.
   "More" when a column continues. Settings on the wall stays open, by choice.
 - [x] `[FE]` 2026-12-30: an event shows on every day it covers in the month, week, day and schedule
   views and on Today (`lib/event-days.ts`). It repeats per day; there is no bar across days.
+- [x] `[FE]` 2026-12-30: four selectable looks (Warm, Calm, Bold, Compact) and a wall text size in
+  Settings; rules in `docs/DESIGN.md`. Not yet checked on the wall tablet.
 - [ ] `[FE]` Kiosk hardening: wake-lock, prevent stray navigation, fullscreen _(wake-lock is in-app (`KeepScreenOn`); stray navigation + fullscreen are solved at the **device** level — pinned full-screen PWA + root watchdog, see [`docs/kiosk/README.md`](./kiosk/README.md))_
 - [ ] `[BE]` Rate limiting on abuse-sensitive routes + `/webhooks/clerk` (Clerk handles login rate-limiting)
 - [ ] `[INFRA]` Nightly SQLite backup task + restore doc
