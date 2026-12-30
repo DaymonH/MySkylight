@@ -54,7 +54,7 @@ export function DeviceSidebar() {
               className={cn(
                 RAIL_ITEM,
                 active
-                  ? "bg-primary/10 text-primary"
+                  ? "bg-primary/10 text-primary-strong"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >

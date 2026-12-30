@@ -32,6 +32,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadError, loadState } from "@/components/load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Dialog,
@@ -116,11 +117,9 @@ export function WeekPlanner({
   const nextStartISO = isoDate(nextStart)
   const nextEndISO = isoDate(addDays(weekStart, 13))
   const nextDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(nextStart, i)), [nextStart])
-  const { data: meals = [], isLoading } = useMealPlans(
-    familyId,
-    weekStartISO,
-    isCurrentWeek ? nextEndISO : weekEndISO,
-  )
+  const mealsQuery = useMealPlans(familyId, weekStartISO, isCurrentWeek ? nextEndISO : weekEndISO)
+  const { data: meals = [] } = mealsQuery
+  const load = loadState(mealsQuery)
   const copyMeals = useCopyMeals(familyId)
   const autofill = useAutofillMeals(familyId)
 
@@ -157,10 +156,10 @@ export function WeekPlanner({
   // Land on today when this week opens (the grid is long on a phone). Once per week shown.
   const scrolledFor = useRef<string | null>(null)
   useEffect(() => {
-    if (isLoading || !isCurrentWeek || scrolledFor.current === weekStartISO) return
+    if (load.waiting || load.failed || !isCurrentWeek || scrolledFor.current === weekStartISO) return
     scrolledFor.current = weekStartISO
     document.getElementById(`meal-day-${todayISO}`)?.scrollIntoView({ block: "start" })
-  }, [isLoading, isCurrentWeek, weekStartISO, todayISO])
+  }, [load.waiting, load.failed, isCurrentWeek, weekStartISO, todayISO])
 
   function jumpTo(iso: string) {
     const scroll = () =>
@@ -225,7 +224,7 @@ export function WeekPlanner({
   return (
     <div className="flex flex-col gap-3">
       {/* Week navigation + the main action */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <Button
           variant="outline"
           size="icon-sm"
@@ -246,7 +245,7 @@ export function WeekPlanner({
           type="button"
           disabled={isCurrentWeek}
           onClick={() => setWeekStart(startOfWeek(new Date()))}
-          className="min-w-0 flex-1 truncate text-left text-sm font-medium enabled:hover:underline"
+          className="min-w-28 flex-1 break-words text-left text-sm font-medium enabled:hover:underline"
           aria-label={isCurrentWeek ? "This week" : "Back to this week"}
         >
           {isCurrentWeek ? "This week" : weekLabel}
@@ -349,7 +348,9 @@ export function WeekPlanner({
         })}
       </nav>
 
-      {isLoading ? (
+      {load.failed ? (
+        <LoadError what="your meals" offline={load.offline} onRetry={load.retry} />
+      ) : load.waiting ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-24 w-full rounded-2xl" />
@@ -403,7 +404,7 @@ export function WeekPlanner({
                   isToday && "ring-primary/40 ring-2",
                 )}
               >
-                <div className="mb-2 flex items-baseline gap-2 px-1">
+                <div className="mb-2 flex flex-wrap items-baseline gap-2 px-1">
                   <h3 className="font-heading font-semibold">
                     {day.toLocaleDateString(undefined, { weekday: "long" })}
                   </h3>
@@ -449,7 +450,7 @@ export function WeekPlanner({
                           <button
                             type="button"
                             onClick={() => openAdd(day, slot)}
-                            className="text-muted-foreground hover:text-primary self-start px-1 text-xs"
+                            className="text-muted-foreground hover:text-primary min-h-8 self-start px-1 text-xs"
                           >
                             + add another
                           </button>
@@ -458,13 +459,13 @@ export function WeekPlanner({
                     )
                   })}
                   {canManage && hiddenSlots.length > 0 && (
-                    <div className="flex flex-wrap gap-x-3 px-1 pt-0.5">
+                    <div className="-mt-1.5 -mb-2 flex flex-wrap gap-x-1 px-1">
                       {hiddenSlots.map((slot) => (
                         <button
                           key={slot}
                           type="button"
                           onClick={() => openAdd(day, slot)}
-                          className="text-muted-foreground hover:text-primary text-xs"
+                          className="text-muted-foreground hover:text-primary min-h-8 min-w-11 px-1 text-xs"
                         >
                           + {SLOT_LABELS[slot]}
                         </button>
@@ -527,14 +528,14 @@ function MealRow({
         <span
           className={cn(
             "flex size-11 shrink-0 items-center justify-center rounded-lg",
-            meal.recipe ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+            meal.recipe ? "bg-primary/10 text-primary-strong" : "bg-muted text-muted-foreground",
           )}
         >
           <Icon className="size-5" />
         </span>
       )}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate font-medium">{meal.display_title}</span>
+        <span className="block break-words font-medium">{meal.display_title}</span>
         <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
           {showSlot && <span>{SLOT_LABELS[meal.slot]}</span>}
           {meal.servings && <span>for {meal.servings}</span>}

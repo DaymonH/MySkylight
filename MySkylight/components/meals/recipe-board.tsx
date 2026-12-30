@@ -5,6 +5,7 @@ import { useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { BookOpenIcon, CalendarCheckIcon, Loader2Icon, StarIcon } from "lucide-react"
 
+import { LoadError, loadState } from "@/components/load-state"
 import { useRealtime } from "@/hooks/use-realtime"
 import { useMealPlans, useRecipes } from "@/hooks/use-meals"
 import { KioskCookView } from "@/components/meals/kiosk-cook-view"
@@ -42,7 +43,9 @@ export function RecipeBoard({ familyId }: { familyId: string }) {
   const selectedId = params.get("recipe")
   const cameFromMeals = params.get("from") === "meals"
 
-  const { data: recipes = [], isLoading } = useRecipes(familyId)
+  const recipesQuery = useRecipes(familyId)
+  const { data: recipes = [] } = recipesQuery
+  const load = loadState(recipesQuery)
   const week = useMemo(() => thisWeek(), [])
   const { data: meals = [] } = useMealPlans(familyId, week.from, week.to)
 
@@ -85,13 +88,15 @@ export function RecipeBoard({ familyId }: { familyId: string }) {
       </div>
 
       <div className="thin-scrollbar flex-1 overflow-auto p-4">
-        {isLoading ? (
+        {load.failed ? (
+          <LoadError className="h-full" what="your recipes" offline={load.offline} onRetry={load.retry} />
+        ) : load.waiting ? (
           <div className="text-muted-foreground flex h-full items-center justify-center gap-2">
             <Loader2Icon className="size-5 animate-spin" />
             Loading recipes…
           </div>
         ) : recipes.length === 0 ? (
-          <div className="text-muted-foreground/70 flex h-full flex-col items-center justify-center gap-3 text-center">
+          <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-center">
             <BookOpenIcon className="size-10" />
             <p>No recipes yet — add one from the companion app.</p>
           </div>
@@ -151,7 +156,7 @@ function RecipeTile({ recipe, onOpen }: { recipe: RecipeOut; onOpen: () => void 
         <p className="leading-tight font-semibold">{recipe.name}</p>
         <p className="text-muted-foreground text-xs">{metaSummary(recipe)}</p>
         {recipe.rating && <RecipeStars value={recipe.rating} size="size-3.5" />}
-        <p className="text-muted-foreground/80 mt-auto pt-1 text-xs">{usageLabel(recipe)}</p>
+        <p className="text-muted-foreground mt-auto pt-1 text-xs">{usageLabel(recipe)}</p>
       </div>
     </button>
   )

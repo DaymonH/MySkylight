@@ -21,6 +21,7 @@ import { ExternalAccountCard } from "@/components/integrations/external-account-
 import { IcsFeedDialog } from "@/components/integrations/ics-feed-dialog"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { LoadError, loadState } from "@/components/load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function IntegrationsPage({
@@ -37,7 +38,9 @@ export default function IntegrationsPage({
   // calendar caches live while this page is open (and on other devices).
   useRealtime(familyId)
 
-  const { data: accounts = [], isLoading } = useExternalAccounts(familyId)
+  const accountsQuery = useExternalAccounts(familyId)
+  const { data: accounts = [] } = accountsQuery
+  const load = loadState(accountsQuery)
   const googleAuth = useGoogleAuthorize(familyId)
 
   // Flat list of every calendar across all accounts, so each color picker can
@@ -131,7 +134,9 @@ export default function IntegrationsPage({
       </Card>
 
       {/* Connected accounts */}
-      {isLoading ? (
+      {load.failed ? (
+        <LoadError what="your calendars" offline={load.offline} onRetry={load.retry} />
+      ) : load.waiting ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 2 }, (_, i) => (
             <Skeleton key={i} className="h-40 w-full rounded-3xl" />

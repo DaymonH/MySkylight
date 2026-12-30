@@ -15,7 +15,7 @@ export function StarPop({ amount, popKey }: { amount: number; popKey: number }) 
     <span
       key={popKey}
       aria-hidden
-      className="star-pop pointer-events-none absolute -top-1 right-4 z-10 flex items-center gap-0.5 text-lg font-bold text-amber-500"
+      className="star-pop pointer-events-none absolute -top-1 right-4 z-10 flex items-center gap-0.5 text-lg font-bold text-amber-700 dark:text-amber-300"
     >
       +{amount}
       <StarIcon className="size-4 fill-amber-400 text-amber-400" />

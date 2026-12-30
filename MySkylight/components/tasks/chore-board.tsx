@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner"
 
 import { useApi } from "@/hooks/use-api"
+import { LoadError, loadState } from "@/components/load-state"
 import { useRealtime } from "@/hooks/use-realtime"
 import { useStarBalances } from "@/hooks/use-rewards"
 import { useTodayYMD } from "@/hooks/use-today"
@@ -54,7 +55,7 @@ import { StarPop } from "@/components/tasks/star-pop"
 import { AllDoneCelebration } from "@/components/tasks/all-done-celebration"
 import { cn } from "@/lib/utils"
 import { ApiError, isDefiniteClientError } from "@/lib/api-client"
-import { routineAccent } from "@/lib/colors"
+import { routineAccent, fillWithText, readableTextOn } from "@/lib/colors"
 import {
   type ChoreFilters,
   DEFAULT_FILTERS,
@@ -186,20 +187,20 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
   const overdueFrom = addDaysYMD(overdueAnchor, -MISSED_LOOKBACK_DAYS)
   const overdueTo = addDaysYMD(overdueAnchor, -1)
 
-  const { data: members = [] } = useQuery({
+  const membersQuery = useQuery({
     queryKey: ["members", familyId],
     queryFn: () => api.get<MemberRow[]>(`/families/${familyId}/members`),
     enabled: !!familyId,
   })
+  const { data: members = [] } = membersQuery
   const { data: routines = [] } = useRoutines(familyId)
   const { data: tasks = [] } = useTasks(familyId)
-  const { data: mainOccs = [], isLoading } = useTaskOccurrences(familyId, mainFrom, mainTo)
-  const { data: pastOccs = [] } = useTaskOccurrences(
-    familyId,
-    overdueFrom,
-    overdueTo,
-    showMissed,
-  )
+  const mainQuery = useTaskOccurrences(familyId, mainFrom, mainTo)
+  const pastQuery = useTaskOccurrences(familyId, overdueFrom, overdueTo, showMissed)
+  const { data: mainOccs = [] } = mainQuery
+  const { data: pastOccs = [] } = pastQuery
+  // The missed query is switched off on other weeks, so it has nothing to wait for there.
+  const load = loadState(mainQuery, membersQuery, ...(showMissed ? [pastQuery] : []))
 
   // Spendable stars per member, shown on each person's card. Kept fresh by the
   // `task.*` / `reward.*` realtime events (they invalidate ["star-balances", …]).
@@ -445,7 +446,7 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
             type="button"
             onClick={() => setWeekOffset((w) => w - 1)}
             aria-label="Previous week"
-            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground focus-visible:ring-ring/40 flex size-9 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2"
+            className="touch-target relative text-muted-foreground hover:bg-muted/40 hover:text-foreground focus-visible:ring-ring/40 flex size-9 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2"
           >
             <ChevronLeftIcon className="size-5" />
           </button>
@@ -453,7 +454,7 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
             type="button"
             onClick={() => setWeekOffset((w) => w + 1)}
             aria-label="Next week"
-            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground focus-visible:ring-ring/40 flex size-9 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2"
+            className="touch-target relative text-muted-foreground hover:bg-muted/40 hover:text-foreground focus-visible:ring-ring/40 flex size-9 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2"
           >
             <ChevronRightIcon className="size-5" />
           </button>
@@ -467,7 +468,7 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
             <button
               type="button"
               onClick={() => setWeekOffset(0)}
-              className="text-primary hover:bg-primary/10 ml-auto rounded-xl px-3 py-1.5 text-sm font-medium transition-colors"
+              className="touch-target relative text-primary hover:bg-primary/10 ml-auto rounded-xl px-3 py-1.5 text-sm font-medium transition-colors"
             >
               This week
             </button>
@@ -476,7 +477,9 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
       )}
 
       <div className="thin-scrollbar flex-1 overflow-auto p-5">
-        {isLoading ? (
+        {load.failed ? (
+          <LoadError className="h-full" what="the chores" offline={load.offline} onRetry={load.retry} />
+        ) : load.waiting ? (
           <div className="text-muted-foreground flex h-full items-center justify-center gap-2">
             <Loader2Icon className="size-5 animate-spin" />
             Loading chores…
@@ -527,8 +530,8 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
                     <AllDoneCelebration active={allDone} />
                     <header className="flex items-center gap-3">
                       <span
-                        className="flex size-12 items-center justify-center rounded-full text-lg font-semibold text-white"
-                        style={{ backgroundColor: member.color }}
+                        className="flex size-12 items-center justify-center rounded-full text-lg font-semibold"
+                        style={{ ...fillWithText(member.color) }}
                       >
                         {initials(member.name)}
                       </span>
@@ -634,7 +637,7 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
                           className="size-3 shrink-0 rounded-full"
                           style={{ backgroundColor: o.effective_color }}
                         />
-                        <span className="text-muted-foreground truncate">{o.title}</span>
+                        <span className="text-muted-foreground min-w-0 break-words">{o.title}</span>
                       </li>
                     ))}
                   </ul>
@@ -656,7 +659,7 @@ export function ChoreBoard({ familyId }: { familyId: string }) {
                         className="flex items-center gap-3 rounded-2xl border px-4 py-3"
                       >
                         <BanIcon className="text-muted-foreground size-4 shrink-0" />
-                        <span className="text-muted-foreground flex-1 truncate line-through">
+                        <span className="text-muted-foreground min-w-0 flex-1 break-words line-through">
                           {o.title}
                         </span>
                         {canManage && (
@@ -881,7 +884,7 @@ function ChoreRow({
           className="flex size-9 shrink-0 items-center justify-center rounded-xl border-2 transition-all"
           style={style}
         >
-          {done && <CheckIcon className="size-5 text-white duration-200 animate-in zoom-in-50" />}
+          {done && <CheckIcon style={{ color: readableTextOn(occurrence.effective_color) }} className="size-5 duration-200 animate-in zoom-in-50" />}
         </span>
         <span className="min-w-0 flex-1">
           <span
@@ -913,8 +916,8 @@ function ChoreRow({
         {stars > 0 && (
           <span
             className={cn(
-              "flex shrink-0 items-center gap-0.5 text-sm font-semibold text-amber-600 dark:text-amber-400",
-              done && "opacity-40",
+              "flex shrink-0 items-center gap-0.5 text-sm font-semibold text-amber-700 dark:text-amber-300",
+              done && "text-muted-foreground dark:text-muted-foreground",
             )}
             title={`${stars} star${stars === 1 ? "" : "s"}`}
           >
@@ -926,7 +929,6 @@ function ChoreRow({
           <span
             className={cn(
               "text-muted-foreground flex shrink-0 items-center gap-1 text-xs font-medium",
-              done && "opacity-40",
             )}
           >
             <ClockIcon className="size-3.5" />
@@ -1157,7 +1159,7 @@ function WeekDayColumn({
       </header>
 
       {isEmpty ? (
-        <p className="text-muted-foreground/50 py-3 text-center text-xs">Nothing</p>
+        <p className="text-muted-foreground py-3 text-center text-xs">Nothing</p>
       ) : (
         <div className="flex flex-col gap-2">
           {assignedGroups.map((g) => {
@@ -1215,7 +1217,7 @@ function WeekDayColumn({
                     className="size-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: o.effective_color }}
                   />
-                  <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
+                  <span className="text-muted-foreground min-w-0 flex-1 break-words text-sm">
                     {o.title}
                   </span>
                 </li>
@@ -1226,7 +1228,7 @@ function WeekDayColumn({
                   className="flex items-center gap-2 rounded-xl border border-dashed px-2.5 py-1.5"
                 >
                   <BanIcon className="text-muted-foreground size-3.5 shrink-0" />
-                  <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm line-through">
+                  <span className="text-muted-foreground min-w-0 flex-1 break-words text-sm line-through">
                     {o.title}
                   </span>
                   {canManage && (
@@ -1332,12 +1334,12 @@ function WeekChoreRow({
           className="flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-[10px] font-bold transition-all"
           style={box}
         >
-          {done ? <CheckIcon className="size-3.5 text-white" /> : initials(member.name)}
+          {done ? <CheckIcon style={{ color: readableTextOn(member.color) }} className="size-3.5" /> : initials(member.name)}
         </span>
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "block truncate text-sm font-medium",
+              "block break-words text-sm font-medium",
               done && "text-muted-foreground line-through",
             )}
           >

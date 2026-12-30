@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { ChefHatIcon, Loader2Icon, UtensilsCrossedIcon } from "lucide-react"
 
+import { LoadError, loadState } from "@/components/load-state"
 import { useRealtime } from "@/hooks/use-realtime"
 import { useMealPlans } from "@/hooks/use-meals"
 import { cn } from "@/lib/utils"
@@ -46,11 +47,9 @@ export function MealBoard({ familyId }: { familyId: string }) {
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
   const todayISO = isoDate(new Date())
 
-  const { data: meals = [], isLoading } = useMealPlans(
-    familyId,
-    isoDate(weekStart),
-    isoDate(addDays(weekStart, 6)),
-  )
+  const mealsQuery = useMealPlans(familyId, isoDate(weekStart), isoDate(addDays(weekStart, 6)))
+  const { data: meals = [] } = mealsQuery
+  const load = loadState(mealsQuery)
 
   const byCell = useMemo(() => {
     const map = new Map<string, MealPlanOut[]>()
@@ -76,7 +75,9 @@ export function MealBoard({ familyId }: { familyId: string }) {
       </div>
 
       <div className="thin-scrollbar flex-1 overflow-auto p-4">
-        {isLoading ? (
+        {load.failed ? (
+          <LoadError className="h-full" what="this week's meals" offline={load.offline} onRetry={load.retry} />
+        ) : load.waiting ? (
           <div className="text-muted-foreground flex h-full items-center justify-center gap-2">
             <Loader2Icon className="size-5 animate-spin" />
             Loading meals…
@@ -86,7 +87,7 @@ export function MealBoard({ familyId }: { familyId: string }) {
           {/* Tonight: the one thing you want from this screen at 5pm. */}
           <section className="bg-primary/10 ring-primary/30 flex flex-wrap items-center gap-4 rounded-3xl p-5 ring-2">
             <div className="min-w-0 flex-1">
-              <p className="text-primary text-sm font-semibold tracking-wide uppercase">Tonight&apos;s dinner</p>
+              <p className="text-primary-strong text-sm font-semibold tracking-wide uppercase">Tonight&apos;s dinner</p>
               {tonight.length === 0 ? (
                 <p className="text-muted-foreground mt-1 text-2xl font-medium">Nothing planned yet</p>
               ) : (
@@ -146,7 +147,7 @@ export function MealBoard({ familyId }: { familyId: string }) {
                                 key={meal.id}
                                 type="button"
                                 onClick={() => cook(meal.recipe_id!)}
-                                className="text-primary block py-0.5 text-left text-sm leading-snug font-medium underline-offset-2 hover:underline"
+                                className="text-primary block min-h-11 py-0.5 text-left text-sm leading-snug font-medium underline-offset-2 hover:underline"
                               >
                                 {meal.display_title}
                               </button>
@@ -160,7 +161,7 @@ export function MealBoard({ familyId }: { familyId: string }) {
                       )
                     })}
                     {MEAL_SLOTS.every((slot) => (byCell.get(`${dayISO}|${slot}`) ?? []).length === 0) && (
-                      <p className="text-muted-foreground/60 py-2 text-center text-xs">No meals</p>
+                      <p className="text-muted-foreground py-2 text-center text-xs">No meals</p>
                     )}
                   </div>
                 </div>

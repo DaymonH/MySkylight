@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { MapPinIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { readableTextOn } from "@/lib/colors"
+import { fillWithText } from "@/lib/colors"
 import type { OccurrenceOut } from "@/lib/types/calendar"
 import { useEventDrag } from "@/hooks/use-event-drag"
 import type { Span } from "@/lib/event-drag"
@@ -129,8 +129,7 @@ export function DayView({
                 onClick={() => onEventClick(occ)}
                 className="rounded-md px-2 py-0.5 text-xs font-medium shadow-sm ring-1 ring-black/5 transition-shadow active:shadow-md"
                 style={{
-                  backgroundColor: occ.effective_color,
-                  color: readableTextOn(occ.effective_color),
+                  ...fillWithText(occ.effective_color),
                 }}
               >
                 {occ.title}
@@ -212,8 +211,7 @@ export function DayView({
                     height,
                     left: `calc(${p.col * widthPct}% + 4px)`,
                     width: `calc(${widthPct}% - 8px)`,
-                    backgroundColor: p.occ.effective_color,
-                    color: readableTextOn(p.occ.effective_color),
+                    ...fillWithText(p.occ.effective_color),
                     ...(onEventMove ? drag.style(p.occ, height) : {}),
                   }}
                 >
@@ -226,7 +224,7 @@ export function DayView({
                     {p.occ.title}
                   </span>
                   {height > 34 && (
-                    <span className="truncate text-xs opacity-90">
+                    <span className="truncate text-xs">
                       {start.toLocaleTimeString([], {
                         hour: "numeric",
                         minute: "2-digit",
@@ -239,7 +237,7 @@ export function DayView({
                     </span>
                   )}
                   {height > 54 && p.occ.location && (
-                    <span className="flex items-center gap-1 truncate text-xs opacity-80">
+                    <span className="flex items-center gap-1 truncate text-xs">
                       <MapPinIcon className="size-3 shrink-0" />
                       {p.occ.location}
                     </span>

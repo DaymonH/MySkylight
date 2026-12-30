@@ -110,13 +110,10 @@ export function MonthView({ year, month, occurrences, onDayClick, onEventClick, 
     <div className={cn("flex h-full flex-col", large && "min-h-0")}>
       {/* Weekday headers */}
       <div className="bg-background sticky top-0 z-10 grid grid-cols-7 border-b">
-        {DOW_LABELS.map((d, i) => (
+        {DOW_LABELS.map((d) => (
           <div
             key={d}
-            className={cn(
-              "py-1.5 text-center text-xs font-semibold tracking-wide uppercase",
-              i === 0 || i === 6 ? "text-muted-foreground/70" : "text-muted-foreground",
-            )}
+            className="text-muted-foreground py-1.5 text-center text-xs font-semibold tracking-wide uppercase"
           >
             <span className="hidden sm:inline">{d}</span>
             <span className="sm:hidden">{d[0]}</span>
@@ -152,7 +149,7 @@ export function MonthView({ year, month, occurrences, onDayClick, onEventClick, 
                   >
                     <span
                       className={cn(
-                        "inline-flex items-center justify-center font-medium tabular-nums text-muted-foreground/40",
+                        "inline-flex items-center justify-center font-medium tabular-nums text-muted-foreground",
                         large ? "h-9 w-9 text-lg" : "h-6 w-6 text-sm",
                       )}
                     >

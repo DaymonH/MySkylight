@@ -9,8 +9,10 @@ import {
   ShoppingCartIcon,
 } from "lucide-react"
 
+import { LoadError, loadState } from "@/components/load-state"
 import { useRealtime } from "@/hooks/use-realtime"
 import { useLists, useToggleItem } from "@/hooks/use-lists"
+import { readableTextOn } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import type { ListItemOut, ListOut } from "@/lib/types/list"
 
@@ -22,7 +24,9 @@ import type { ListItemOut, ListOut } from "@/lib/types/list"
 export function ListBoard({ familyId }: { familyId: string }) {
   useRealtime(familyId)
 
-  const { data: lists = [], isLoading } = useLists(familyId)
+  const listsQuery = useLists(familyId)
+  const { data: lists = [] } = listsQuery
+  const load = loadState(listsQuery)
   const toggle = useToggleItem(familyId)
 
   return (
@@ -38,7 +42,9 @@ export function ListBoard({ familyId }: { familyId: string }) {
       </div>
 
       <div className="thin-scrollbar flex-1 overflow-auto p-5">
-        {isLoading ? (
+        {load.failed ? (
+          <LoadError className="h-full" what="your lists" offline={load.offline} onRetry={load.retry} />
+        ) : load.waiting ? (
           <div className="text-muted-foreground flex h-full items-center justify-center gap-2">
             <Loader2Icon className="size-5 animate-spin" />
             Loading lists…
@@ -158,7 +164,9 @@ function ItemButton({
         className="flex size-8 shrink-0 items-center justify-center rounded-xl border-2 transition-all"
         style={style}
       >
-        {done && <CheckIcon className="size-5 text-white duration-200 animate-in zoom-in-50" />}
+        {done && <CheckIcon
+            style={{ color: item.assignee ? readableTextOn(item.assignee.color) : "var(--primary-foreground)" }}
+            className="size-5 duration-200 animate-in zoom-in-50" />}
       </span>
       <span
         className={cn(

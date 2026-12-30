@@ -1,6 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
 import { useApi } from "@/hooks/use-api"
 import { isRetryableTransportError } from "@/lib/api-client"
 import type {
@@ -152,6 +153,12 @@ interface CompletionVars {
   occurrenceDate: string
 }
 
+/** A tick made offline waits in memory only, so say that it isn't saved yet. */
+function warnIfOffline() {
+  if (onlineManager.isOnline()) return
+  toast.warning("You're offline. Not saved yet, so keep this screen open.", { id: "tick" })
+}
+
 export function useCompleteTask(familyId: string) {
   const api = useApi()
   const qc = useQueryClient()
@@ -162,6 +169,7 @@ export function useCompleteTask(familyId: string) {
         occurrence_date: occurrenceDate,
       }),
     onMutate: async ({ taskId, memberId, occurrenceDate }: CompletionVars) => {
+      warnIfOffline()
       await qc.cancelQueries({ queryKey: ["task-occurrences", familyId] })
       const prev = qc.getQueriesData<TaskOccurrenceOut[]>({
         queryKey: ["task-occurrences", familyId],
@@ -181,6 +189,7 @@ export function useCompleteTask(familyId: string) {
     },
     onError: (_err, _vars, ctx) => {
       ctx?.prev?.forEach(([key, data]) => qc.setQueryData(key, data))
+      toast.error("Couldn't save that. Please try again.", { id: "tick" })
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["task-occurrences", familyId] })
@@ -198,6 +207,7 @@ export function useUncompleteTask(familyId: string) {
         `/families/${familyId}/tasks/${taskId}/complete?member_id=${memberId}&occurrence_date=${occurrenceDate}`,
       ),
     onMutate: async ({ taskId, memberId, occurrenceDate }: CompletionVars) => {
+      warnIfOffline()
       await qc.cancelQueries({ queryKey: ["task-occurrences", familyId] })
       const prev = qc.getQueriesData<TaskOccurrenceOut[]>({
         queryKey: ["task-occurrences", familyId],
@@ -218,6 +228,7 @@ export function useUncompleteTask(familyId: string) {
     },
     onError: (_err, _vars, ctx) => {
       ctx?.prev?.forEach(([key, data]) => qc.setQueryData(key, data))
+      toast.error("Couldn't save that. Please try again.", { id: "tick" })
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["task-occurrences", familyId] })

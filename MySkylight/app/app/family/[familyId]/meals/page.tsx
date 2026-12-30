@@ -1,6 +1,7 @@
 "use client"
 
 import { use, useState } from "react"
+import { LoadError, loadState } from "@/components/load-state"
 import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { BookOpenIcon, PlusIcon, SparklesIcon, UtensilsCrossedIcon } from "lucide-react"
@@ -52,7 +53,9 @@ export default function MealsPage({
   const role = memberships.find((m) => m.family_id === familyId)?.role
   const canManage = role === "owner" || role === "adult"
 
-  const { data: recipes = [], isLoading: recipesLoading } = useRecipes(familyId)
+  const recipesQuery = useRecipes(familyId)
+  const { data: recipes = [] } = recipesQuery
+  const recipesLoad = loadState(recipesQuery)
   const updateRecipe = useUpdateRecipe(familyId)
   const aggregate = useAggregateGrocery(familyId)
 
@@ -158,16 +161,20 @@ export default function MealsPage({
               </Button>
             </div>
           )}
-          <RecipeLibrary
-            recipes={recipes}
-            loading={recipesLoading}
-            canManage={canManage}
-            onOpen={(r) => setDetailId(r.id)}
-            onEdit={(r) => setRecipeSheet({ open: true, editing: r })}
-            onAddToGroceries={(r) => buildRecipeGroceries(r)}
-            onToggleFavorite={toggleFavorite}
-            aggregating={aggregate.isPending}
-          />
+          {recipesLoad.failed ? (
+            <LoadError what="your recipes" offline={recipesLoad.offline} onRetry={recipesLoad.retry} />
+          ) : (
+            <RecipeLibrary
+              recipes={recipes}
+              loading={recipesLoad.waiting}
+              canManage={canManage}
+              onOpen={(r) => setDetailId(r.id)}
+              onEdit={(r) => setRecipeSheet({ open: true, editing: r })}
+              onAddToGroceries={(r) => buildRecipeGroceries(r)}
+              onToggleFavorite={toggleFavorite}
+              aggregating={aggregate.isPending}
+            />
+          )}
         </TabsContent>
       </Tabs>
 

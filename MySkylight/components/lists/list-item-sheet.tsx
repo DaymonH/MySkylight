@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Trash2Icon } from "lucide-react"
+import { ChevronDownIcon, ChevronUpIcon, Trash2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -52,6 +52,8 @@ interface ListItemSheetProps {
   editing?: ListItemOut
   /** Show the quantity field (grocery lists). */
   showQuantity?: boolean
+  /** Where an open item sits among its neighbours; absent when it can't move. */
+  order?: { position: number; count: number; onMove: (step: -1 | 1) => void }
 }
 
 export function ListItemSheet({
@@ -64,6 +66,7 @@ export function ListItemSheet({
   members,
   editing,
   showQuantity,
+  order,
 }: ListItemSheetProps) {
   const {
     register,
@@ -143,6 +146,34 @@ export function ListItemSheet({
                     </Select>
                   )}
                 />
+              </div>
+            )}
+
+            {order && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium" role="status">
+                  Position {order.position} of {order.count}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11"
+                    disabled={order.position <= 1}
+                    onClick={() => order.onMove(-1)}
+                  >
+                    <ChevronUpIcon /> Move up
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11"
+                    disabled={order.position >= order.count}
+                    onClick={() => order.onMove(1)}
+                  >
+                    <ChevronDownIcon /> Move down
+                  </Button>
+                </div>
               </div>
             )}
           </div>

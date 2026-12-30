@@ -123,7 +123,7 @@ function CookBody({
                     <span
                       className={cn(
                         "flex size-7 shrink-0 items-center justify-center rounded-lg border-2",
-                        got ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
+                        got ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/70",
                       )}
                     >
                       {got && <CheckIcon className="size-5" />}
@@ -157,7 +157,7 @@ function CookBody({
                         !done && i === current ? "border-primary bg-primary/5" : !done && "border-transparent",
                       )}
                     >
-                      <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full text-base font-semibold tabular-nums">
+                      <span className="bg-primary/10 text-primary-strong flex size-9 shrink-0 items-center justify-center rounded-full text-base font-semibold tabular-nums">
                         {done ? <CheckIcon className="size-5" /> : i + 1}
                       </span>
                       <span className="break-words">{step}</span>

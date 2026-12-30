@@ -52,6 +52,7 @@ export function ChoreFilterBar({
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       <ToggleGroup
+        className="max-w-full flex-wrap"
         type="single"
         size="sm"
         variant="outline"

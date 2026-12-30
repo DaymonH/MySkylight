@@ -21,6 +21,7 @@ import { AdjustStarsDialog } from "@/components/rewards/adjust-stars-dialog"
 import { RewardSheet, type RewardFormValues } from "@/components/rewards/reward-sheet"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { LoadError, loadState } from "@/components/load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Dialog,
@@ -29,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { fillWithText } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import type { RewardOut, StarBalanceOut } from "@/lib/types/reward"
 
@@ -57,8 +59,11 @@ export default function RewardsPage({ params }: { params: Promise<{ familyId: st
   const canManage = role === "owner" || role === "adult"
   const canRedeem = !!role && role !== "viewer"
 
-  const { data: rewards = [], isLoading: rewardsLoading } = useRewards(familyId)
-  const { data: balances = [] } = useStarBalances(familyId)
+  const rewardsQuery = useRewards(familyId)
+  const balancesQuery = useStarBalances(familyId)
+  const { data: rewards = [] } = rewardsQuery
+  const { data: balances = [] } = balancesQuery
+  const load = loadState(rewardsQuery, balancesQuery)
   // A parent fixing someone's stars (e.g. after a ticked-off backlog).
   const [adjusting, setAdjusting] = useState<StarBalanceOut | null>(null)
   const { data: pending = [] } = useRedemptions(familyId, "pending")
@@ -154,14 +159,14 @@ export default function RewardsPage({ params }: { params: Promise<{ familyId: st
                 className="bg-card ring-foreground/5 flex items-center gap-2.5 rounded-2xl p-2.5 pr-4 shadow-sm ring-1"
               >
                 <span
-                  className="flex size-9 items-center justify-center rounded-full text-xs font-semibold text-white"
-                  style={{ backgroundColor: b.color }}
+                  className="flex size-9 items-center justify-center rounded-full text-xs font-semibold"
+                  style={{ ...fillWithText(b.color) }}
                 >
                   {initials(b.name)}
                 </span>
                 <div>
                   <p className="text-sm font-medium leading-tight">{b.name}</p>
-                  <p className="flex items-center gap-1 text-sm font-semibold text-amber-500">
+                  <p className="flex items-center gap-1 text-sm font-semibold text-amber-700 dark:text-amber-300">
                     <StarIcon className="size-3.5 fill-amber-400 text-amber-400" />
                     {b.available}
                     {b.pending > 0 && (
@@ -211,7 +216,7 @@ export default function RewardsPage({ params }: { params: Promise<{ familyId: st
               >
                 <span className="text-xl">{r.reward?.icon ?? "🎁"}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium leading-tight">
+                  <p className="break-words text-sm font-medium leading-tight">
                     {r.member?.name} · {r.reward?.name}
                   </p>
                   <p className="text-muted-foreground text-xs">{r.star_cost} ⭐</p>
@@ -271,7 +276,9 @@ export default function RewardsPage({ params }: { params: Promise<{ familyId: st
           )}
         </div>
 
-        {rewardsLoading ? (
+        {load.failed ? (
+          <LoadError what="the rewards" offline={load.offline} onRetry={load.retry} />
+        ) : load.waiting ? (
           <div className="grid grid-cols-2 gap-3">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-28 rounded-2xl" />
@@ -376,13 +383,13 @@ export default function RewardsPage({ params }: { params: Promise<{ familyId: st
                   )}
                 >
                   <span
-                    className="flex size-9 items-center justify-center rounded-full text-xs font-semibold text-white"
-                    style={{ backgroundColor: b.color }}
+                    className="flex size-9 items-center justify-center rounded-full text-xs font-semibold"
+                    style={{ ...fillWithText(b.color) }}
                   >
                     {initials(b.name)}
                   </span>
                   <span className="flex-1 font-medium">{b.name}</span>
-                  <span className="flex items-center gap-1 text-sm font-semibold text-amber-500">
+                  <span className="flex items-center gap-1 text-sm font-semibold text-amber-700 dark:text-amber-300">
                     <StarIcon className="size-3.5 fill-amber-400 text-amber-400" />
                     {b.available}
                   </span>

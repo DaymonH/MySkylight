@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { Loader2Icon } from "lucide-react"
 import { CalendarView } from "@/components/calendar/calendar-view"
+import { LoadError, loadState } from "@/components/load-state"
 
 interface MeResponse {
   id: string
@@ -25,28 +26,37 @@ export default function AppHomePage() {
   const api = useApi()
   const router = useRouter()
 
-  const { data: me, isError } = useQuery({
+  const meQuery = useQuery({
     queryKey: ["me"],
     queryFn: () => api.get<MeResponse>("/me"),
     enabled: isLoaded && !!user,
-    retry: false,
   })
 
-  const { data: memberships = [], isPending: membershipsPending } = useQuery({
+  const membershipsQuery = useQuery({
     queryKey: ["me", "memberships"],
     queryFn: () => api.get<MembershipResponse[]>("/me/memberships"),
-    enabled: !!me,
+    enabled: !!meQuery.data,
   })
 
-  const familyId = memberships[0]?.family_id
+  const familyId = membershipsQuery.data?.[0]?.family_id
 
+  // Onboarding is only for a user the server says has no family. A failed
+  // request is not that: the backend creates the user on first contact, so
+  // sending an error here would offer a second family to an existing one.
+  const hasNoFamily =
+    membershipsQuery.data?.length === 0 && !membershipsQuery.isFetching && !membershipsQuery.isError
   useEffect(() => {
-    if (isError) router.push("/app/onboarding")
-  }, [isError, router])
+    if (hasNoFamily) router.push("/app/onboarding")
+  }, [hasNoFamily, router])
 
-  useEffect(() => {
-    if (me && !membershipsPending && memberships.length === 0) router.push("/app/onboarding")
-  }, [me, memberships, membershipsPending, router])
+  // `memberships` waits on `me`, so ask about it only once `me` has answered.
+  const load = loadState(meQuery.data ? membershipsQuery : meQuery)
+
+  if (isLoaded && !familyId && load.failed) {
+    return (
+      <LoadError className="flex-1" what="your calendar" offline={load.offline} onRetry={load.retry} />
+    )
+  }
 
   if (!isLoaded || !familyId) {
     return (

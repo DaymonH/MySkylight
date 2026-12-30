@@ -51,7 +51,7 @@ import {
 } from "@/lib/recurrence"
 import { TimeWheel, TIME_BUCKETS, UNSET_BUCKET } from "@/components/tasks/time-wheel"
 import { IconPicker } from "@/components/tasks/icon-picker"
-import { MEMBER_COLORS } from "@/lib/colors"
+import { MEMBER_COLORS, fillWithText, readableTextOn } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import type { MemberBrief } from "@/lib/types/calendar"
 import type { RoutineOut, TaskOut } from "@/lib/types/task"
@@ -348,7 +348,7 @@ export function TaskSheet({
                           )}
                           style={{ backgroundColor: c }}
                         >
-                          {selected && <CheckIcon className="size-4 text-white" />}
+                          {selected && <CheckIcon style={{ color: readableTextOn(c) }} className="size-4" />}
                         </button>
                       )
                     })}
@@ -730,7 +730,7 @@ export function TaskSheet({
                                 className="gap-1.5 rounded-full"
                                 style={
                                   selected
-                                    ? { backgroundColor: m.color, borderColor: m.color, color: "#fff" }
+                                    ? { ...fillWithText(m.color), borderColor: m.color }
                                     : { borderColor: m.color }
                                 }
                               >

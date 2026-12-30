@@ -59,7 +59,8 @@ export function CountdownStrip({
               />
               <span
                 className={cn("font-bold leading-none tabular-nums", large ? "text-2xl" : "text-xl")}
-                style={{ color: occ.effective_color }}
+                // Pulled toward the text color so dark and pale event colors still read.
+                style={{ color: `color-mix(in oklab, ${occ.effective_color} 70%, var(--foreground))` }}
               >
                 {isToday ? "🎉" : occ.days_until}
               </span>

@@ -2,7 +2,7 @@
 
 import { CalendarPlusIcon, MapPinIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { readableTextOn } from "@/lib/colors"
+import { fillWithText } from "@/lib/colors"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import type { MemberBrief, OccurrenceOut } from "@/lib/types/calendar"
@@ -39,7 +39,7 @@ function MemberAvatars({ members }: { members: MemberBrief[] }) {
       {members.slice(0, 3).map((m) => (
         <Avatar key={m.id} size="sm" className="ring-2 ring-background" title={m.name}>
           <AvatarFallback
-            style={{ backgroundColor: m.color, color: readableTextOn(m.color) }}
+            style={{ ...fillWithText(m.color) }}
             className="text-[10px] font-semibold"
           >
             {m.name.slice(0, 1).toUpperCase()}

@@ -166,8 +166,8 @@ export function RecipeLibrary({
             aria-pressed={onlyFavs}
             onClick={() => setOnlyFavs((v) => !v)}
             className={cn(
-              "flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors",
-              onlyFavs ? "border-amber-400 bg-amber-400/15 text-amber-600 dark:text-amber-300" : "text-muted-foreground hover:bg-muted",
+              "touch-target relative flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors",
+              onlyFavs ? "border-amber-400 bg-amber-400/15 text-amber-700 dark:text-amber-300" : "text-muted-foreground hover:bg-muted",
             )}
           >
             <StarIcon className={cn("size-3.5", onlyFavs && "fill-amber-400 text-amber-400")} />
@@ -180,7 +180,7 @@ export function RecipeLibrary({
               aria-pressed={tag === t}
               onClick={() => setTag(tag === t ? null : t)}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm transition-colors",
+                "touch-target relative rounded-full border px-3 py-1 text-sm transition-colors",
                 tag === t ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
               )}
             >

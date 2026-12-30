@@ -21,12 +21,13 @@ import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Card, CardContent } from "@/components/ui/card"
+import { LoadError, loadState } from "@/components/load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { MEMBER_COLORS } from "@/lib/colors"
+import { MEMBER_COLORS, fillWithText, readableTextOn } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 
 const schema = z.object({
@@ -67,10 +68,12 @@ export default function MembersPage({ params }: { params: Promise<{ familyId: st
     }
   }, [adding])
 
-  const { data: members = [], isLoading } = useQuery({
+  const membersQuery = useQuery({
     queryKey: ["members", familyId],
     queryFn: () => api.get<MemberOut[]>(`/families/${familyId}/members`),
   })
+  const { data: members = [] } = membersQuery
+  const load = loadState(membersQuery)
 
   const {
     register,
@@ -168,7 +171,7 @@ export default function MembersPage({ params }: { params: Promise<{ familyId: st
                         )}
                         style={{ backgroundColor: c }}
                       >
-                        {selected && <CheckIcon className="size-4 text-white" />}
+                        {selected && <CheckIcon style={{ color: readableTextOn(c) }} className="size-4" />}
                       </button>
                     )
                   })}
@@ -206,7 +209,9 @@ export default function MembersPage({ params }: { params: Promise<{ familyId: st
         </Card>
       )}
 
-      {isLoading ? (
+      {load.failed ? (
+        <LoadError what="your family" offline={load.offline} onRetry={load.retry} />
+      ) : load.waiting ? (
         <div className="flex flex-col gap-2">
           {Array.from({ length: 3 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 rounded-2xl border p-3">
@@ -233,7 +238,7 @@ export default function MembersPage({ params }: { params: Promise<{ familyId: st
               className="bg-card ring-foreground/5 group flex items-center gap-3 rounded-2xl p-3 shadow-sm ring-1"
             >
               <Avatar size="lg">
-                <AvatarFallback style={{ backgroundColor: m.color }} className="font-semibold text-white">
+                <AvatarFallback style={{ ...fillWithText(m.color) }} className="font-semibold">
                   {m.name.slice(0, 1).toUpperCase()}
                 </AvatarFallback>
               </Avatar>

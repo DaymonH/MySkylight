@@ -27,7 +27,7 @@ export function ChoresViewSwitch({
   const router = useRouter()
   const editing = value === "edit"
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <ToggleGroup
         type="single"
         variant="outline"

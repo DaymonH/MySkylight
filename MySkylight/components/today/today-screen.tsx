@@ -14,9 +14,12 @@ import { useRealtime } from "@/hooks/use-realtime"
 import { useTodayYMD } from "@/hooks/use-today"
 import { useWeatherDays } from "@/hooks/use-weather"
 import { wmoEmoji } from "@/components/calendar/weather-icon"
+import { LoadError, loadState } from "@/components/load-state"
+import { Skeleton } from "@/components/ui/skeleton"
 import { AllDoneCelebration } from "@/components/tasks/all-done-celebration"
 import { StarPop } from "@/components/tasks/star-pop"
 import { MEAL_SLOTS } from "@/lib/types/meal"
+import { fillWithText, readableTextOn } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import type { MemberBrief, OccurrenceOut } from "@/lib/types/calendar"
 import type { TaskOccurrenceOut } from "@/lib/types/task"
@@ -84,7 +87,13 @@ function eventSort(a: OccurrenceOut, b: OccurrenceOut) {
 }
 
 /** Today's events, with what's happening now highlighted and what's over dimmed. */
-function Schedule({ occurrences }: { occurrences: OccurrenceOut[] }) {
+function Schedule({
+  occurrences,
+  load,
+}: {
+  occurrences: OccurrenceOut[]
+  load: ReturnType<typeof loadState>
+}) {
   const [nowMs, setNowMs] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 30_000)
@@ -97,11 +106,15 @@ function Schedule({ occurrences }: { occurrences: OccurrenceOut[] }) {
     <section className="bg-card ring-foreground/5 flex min-h-0 flex-1 flex-col gap-3 rounded-3xl p-5 shadow-sm ring-1">
       <div className="flex items-baseline justify-between">
         <h2 className="font-heading text-2xl font-semibold">Today</h2>
-        <Link href="/device/calendar" className="text-primary text-sm font-medium">
+        <Link href="/device/calendar" className="touch-target relative text-primary text-sm font-medium">
           Calendar
         </Link>
       </div>
-      {sorted.length === 0 ? (
+      {load.failed ? (
+        <LoadError className="flex-1" what="today's events" offline={load.offline} onRetry={load.retry} />
+      ) : load.waiting ? (
+        <ScreenSkeleton label="Loading today's events" />
+      ) : sorted.length === 0 ? (
         <p className="text-muted-foreground flex flex-1 items-center justify-center text-lg">
           Nothing scheduled today 🎈
         </p>
@@ -117,13 +130,14 @@ function Schedule({ occurrences }: { occurrences: OccurrenceOut[] }) {
                 key={`${o.event_id}:${o.occurrence_date}`}
                 className={cn(
                   "flex items-center gap-3 rounded-2xl border-l-4 px-4 py-3",
-                  isNow ? "bg-primary/10 ring-primary/40 ring-2" : "bg-muted/40",
-                  isPast && "opacity-45",
+                  isNow ? "bg-primary/10 ring-primary/40 ring-2" : isPast ? "bg-transparent" : "bg-muted/40",
                 )}
                 style={{ borderLeftColor: o.effective_color }}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg leading-tight font-medium">{o.title}</p>
+                  <p className={cn("text-lg leading-tight font-medium break-words", isPast && "text-muted-foreground")}>
+                    {o.title}
+                  </p>
                   <p className="text-muted-foreground text-sm">
                     {o.all_day
                       ? "All day"
@@ -143,8 +157,8 @@ function Schedule({ occurrences }: { occurrences: OccurrenceOut[] }) {
                     <span
                       key={m.id}
                       title={m.name}
-                      className="flex size-7 items-center justify-center rounded-full text-[0.65rem] font-semibold text-white ring-2 ring-white dark:ring-black"
-                      style={{ backgroundColor: m.color }}
+                      className="flex size-7 items-center justify-center rounded-full text-[0.65rem] font-semibold ring-2 ring-white dark:ring-black"
+                      style={{ ...fillWithText(m.color) }}
                     >
                       {initials(m.name)}
                     </span>
@@ -156,6 +170,16 @@ function Schedule({ occurrences }: { occurrences: OccurrenceOut[] }) {
         </ul>
       )}
     </section>
+  )
+}
+
+function ScreenSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className="flex flex-1 flex-col gap-2">
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-16 w-full rounded-2xl" />
+      ))}
+    </div>
   )
 }
 
@@ -193,14 +217,14 @@ function ChoreLine({
               : { borderColor: occurrence.effective_color }
           }
         >
-          {done && <CheckIcon className="size-4 text-white" />}
+          {done && <CheckIcon style={{ color: readableTextOn(occurrence.effective_color) }} className="size-4" />}
         </span>
-        <span className={cn("min-w-0 flex-1 truncate text-lg", done && "text-muted-foreground line-through")}>
+        <span className={cn("min-w-0 flex-1 text-lg leading-snug break-words", done && "text-muted-foreground line-through")}>
           {occurrence.icon && <span className="mr-2">{occurrence.icon}</span>}
           {occurrence.title}
         </span>
         {occurrence.star_value > 0 && (
-          <span className={cn("flex items-center gap-0.5 text-sm font-semibold text-amber-600", done && "opacity-40")}>
+          <span className={cn("flex items-center gap-0.5 text-sm font-semibold text-amber-700 dark:text-amber-300", done && "text-muted-foreground dark:text-muted-foreground")}>
             <StarIcon className="size-3.5 fill-amber-400 text-amber-400" />
             {occurrence.star_value}
           </span>
@@ -215,12 +239,16 @@ function Chores({
   familyId,
   today,
   members,
+  membersQuery,
 }: {
   familyId: string
   today: string
   members: MemberBrief[]
+  membersQuery: Parameters<typeof loadState>[0]
 }) {
-  const { data: occs = [] } = useTaskOccurrences(familyId, today, today)
+  const occsQuery = useTaskOccurrences(familyId, today, today)
+  const { data: occs = [] } = occsQuery
+  const load = loadState(occsQuery, membersQuery)
   const { data: balances = [] } = useStarBalances(familyId)
   const complete = useCompleteTask(familyId)
   const uncomplete = useUncompleteTask(familyId)
@@ -254,11 +282,20 @@ function Chores({
     <section className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-baseline justify-between px-1">
         <h2 className="font-heading text-2xl font-semibold">Chores</h2>
-        <Link href="/device/chores" className="text-primary text-sm font-medium">
+        <Link href="/device/chores" className="touch-target relative text-primary text-sm font-medium">
           All chores
         </Link>
       </div>
-      {cards.length === 0 ? (
+      {load.failed ? (
+        <LoadError
+          className="bg-card ring-foreground/5 flex-1 rounded-3xl shadow-sm ring-1"
+          what="today's chores"
+          offline={load.offline}
+          onRetry={load.retry}
+        />
+      ) : load.waiting ? (
+        <ScreenSkeleton label="Loading today's chores" />
+      ) : cards.length === 0 ? (
         <div className="bg-card ring-foreground/5 text-muted-foreground flex flex-1 items-center justify-center rounded-3xl p-5 text-lg shadow-sm ring-1">
           No chores today 🎉
         </div>
@@ -275,8 +312,8 @@ function Chores({
                 <AllDoneCelebration active={allDone} />
                 <div className="flex items-center gap-3">
                   <span
-                    className="flex size-11 items-center justify-center rounded-full text-base font-semibold text-white"
-                    style={{ backgroundColor: member.color }}
+                    className="flex size-11 items-center justify-center rounded-full text-base font-semibold"
+                    style={{ ...fillWithText(member.color) }}
                   >
                     {initials(member.name)}
                   </span>
@@ -340,7 +377,7 @@ function Meals({ familyId, today }: { familyId: string; today: string }) {
           {m.title}
         </p>
       ))}
-      <Link href="/device/meals" className="text-primary ml-auto text-sm font-medium">
+      <Link href="/device/meals" className="touch-target relative text-primary ml-auto text-sm font-medium">
         Meals
       </Link>
     </footer>
@@ -371,22 +408,29 @@ export function TodayScreen({ familyId }: { familyId: string }) {
       : null
   const weatherByDate = useWeatherDays(familyId, coords, [today])
 
-  const { data: members = [] } = useQuery({
+  const membersQuery = useQuery({
     queryKey: ["members", familyId],
     queryFn: () => api.get<MemberBrief[]>(`/families/${familyId}/members`),
     enabled: !!familyId,
   })
-  const { data: occurrences = [] } = useOccurrences(familyId, today, today)
+  const { data: members = [] } = membersQuery
+  const occurrencesQuery = useOccurrences(familyId, today, today)
+  const { data: occurrences = [] } = occurrencesQuery
 
   return (
     <div className="flex h-full w-full flex-col gap-4 overflow-hidden p-6">
       <Header weather={weatherByDate[today]} />
       <div className="grid min-h-0 flex-1 grid-cols-5 gap-4">
         <div className="col-span-2 flex min-h-0 flex-col">
-          <Schedule occurrences={occurrences} />
+          <Schedule occurrences={occurrences} load={loadState(occurrencesQuery)} />
         </div>
         <div className="col-span-3 flex min-h-0 flex-col">
-          <Chores familyId={familyId} today={today} members={members} />
+          <Chores
+            familyId={familyId}
+            today={today}
+            members={members}
+            membersQuery={membersQuery}
+          />
         </div>
       </div>
       <Meals familyId={familyId} today={today} />

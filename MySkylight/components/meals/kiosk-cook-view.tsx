@@ -207,7 +207,7 @@ export function KioskCookView({
                         <span
                           className={cn(
                             "flex size-7 shrink-0 items-center justify-center rounded-lg border-2",
-                            isGot ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
+                            isGot ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/70",
                           )}
                         >
                           {isGot && <CheckIcon className="size-4" />}
@@ -334,7 +334,7 @@ export function KioskCookView({
                             !done && i === firstOpen ? "border-primary bg-primary/5" : !done && "border-transparent",
                           )}
                         >
-                          <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums">
+                          <span className="bg-primary/10 text-primary-strong flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums">
                             {done ? <CheckIcon className="size-5" /> : i + 1}
                           </span>
                           <StepText
@@ -395,7 +395,7 @@ function StepText({
           onTimer(t.text, t.seconds)
         }}
         aria-label={`Start a ${t.text} timer`}
-        className="bg-primary/15 text-primary hover:bg-primary/25 mx-0.5 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 align-baseline font-semibold"
+        className="bg-primary/15 text-primary-strong hover:bg-primary/25 mx-0.5 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 align-baseline font-semibold"
       >
         <TimerIcon className="size-5" />
         {t.text}

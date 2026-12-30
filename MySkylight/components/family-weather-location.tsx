@@ -85,11 +85,12 @@ export function FamilyWeatherLocation({ familyId }: { familyId: string }) {
   })
 
   const hasLocation = family?.weather_lat != null && family?.weather_lng != null
-  const current =
-    family?.weather_label ||
-    (hasLocation
-      ? `${family!.weather_lat!.toFixed(4)}, ${family!.weather_lng!.toFixed(4)}`
-      : "Not set")
+  const current = !family
+    ? "Not loaded"
+    : family.weather_label ||
+      (hasLocation
+        ? `${family.weather_lat!.toFixed(4)}, ${family.weather_lng!.toFixed(4)}`
+        : "Not set")
 
   function useMyLocation() {
     requestBrowserLocation()

@@ -4,7 +4,7 @@ import type { CSSProperties } from "react"
 import { UsersIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { readableTextOn } from "@/lib/colors"
+import { fillWithText } from "@/lib/colors"
 import type { MemberBrief } from "@/lib/types/calendar"
 
 interface MemberFilterProps {
@@ -55,11 +55,11 @@ export function MemberFilter({
         type="button"
         onClick={() => onSelect(null)}
         aria-pressed={activeMemberId === null}
-        className="group flex flex-shrink-0 flex-col items-center gap-1 focus-visible:outline-none"
+        className="touch-target relative group flex flex-shrink-0 flex-col items-center gap-1 focus-visible:outline-none"
       >
         <span
           className={cn(
-            "bg-muted text-muted-foreground ring-offset-background flex items-center justify-center rounded-full font-medium transition group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2",
+            "bg-muted text-muted-foreground ring-offset-background flex items-center justify-center rounded-full font-medium transition group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-foreground",
             avatarSize,
             activeMemberId === null
               ? "ring-primary ring-2 ring-offset-2"
@@ -76,8 +76,7 @@ export function MemberFilter({
         // Tint the active ring to the member's own colour; keep initials legible
         // on light avatars (amber/sky) with a luminance-based text color.
         const style: CSSProperties = {
-          backgroundColor: m.color,
-          color: readableTextOn(m.color),
+          ...fillWithText(m.color),
         }
         if (active) (style as Record<string, string>)["--tw-ring-color"] = m.color
 
@@ -88,13 +87,14 @@ export function MemberFilter({
             onClick={() => onSelect(active ? null : m.id)}
             aria-pressed={active}
             title={m.name}
-            className="group flex flex-shrink-0 flex-col items-center gap-1 focus-visible:outline-none"
+            className="touch-target relative group flex flex-shrink-0 flex-col items-center gap-1 focus-visible:outline-none"
           >
             <span
               className={cn(
-                "ring-offset-background flex items-center justify-center rounded-full font-semibold transition group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2",
+                "ring-offset-background flex items-center justify-center rounded-full font-semibold transition group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-foreground",
                 avatarSize,
-                active ? "ring-2 ring-offset-2" : "opacity-60 hover:opacity-100",
+                active && "ring-2 ring-offset-2",
+                activeMemberId !== null && !active && "opacity-60 hover:opacity-100",
               )}
               style={style}
             >
