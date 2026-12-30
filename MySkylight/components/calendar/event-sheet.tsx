@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { fillWithText } from "@/lib/colors"
+import { allDayLastDay } from "@/lib/all-day"
 import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -82,7 +83,7 @@ const schema = z.object({
   is_countdown: z.boolean(),
   member_ids: z.array(z.string()),
   reminder_minutes: z.array(z.number()),
-})
+}).refine((v) => v.end_dt >= v.start_dt, { path: ["end_dt"], message: "Ends before it starts" })
 type FormValues = z.infer<typeof schema>
 
 interface EventSheetProps {
@@ -127,9 +128,11 @@ function toFieldValue(value: string, allDay: boolean, time: string) {
   return value.length > 10 ? value : `${value}T${time}`
 }
 
-/** All-day events are floating dates stored at midnight UTC, so read the date as written. */
-function toFormTime(iso: string, allDay: boolean) {
-  return allDay ? iso.slice(0, 10) : toDatetimeLocal(iso)
+/** The form's Starts / Ends values. All-day "Ends" is the last day, not the stored end. */
+function toFormTimes(occ: OccurrenceOut) {
+  return occ.all_day
+    ? { start_dt: occ.start_dt.slice(0, 10), end_dt: allDayLastDay(occ.start_dt, occ.end_dt) }
+    : { start_dt: toDatetimeLocal(occ.start_dt), end_dt: toDatetimeLocal(occ.end_dt) }
 }
 
 // Human-readable "when" for the read-only details view (external mirror events).
@@ -142,10 +145,11 @@ function formatWhen(occ: OccurrenceOut) {
     day: "numeric",
   }
   if (occ.all_day) {
-    const sameDay = occ.start_dt.slice(0, 10) === occ.end_dt.slice(0, 10)
-    return sameDay
-      ? `${start.toLocaleDateString(undefined, dateOpts)} · All day`
-      : `${start.toLocaleDateString(undefined, dateOpts)} – ${end.toLocaleDateString(undefined, dateOpts)}`
+    const first = occ.start_dt.slice(0, 10)
+    const last = allDayLastDay(occ.start_dt, occ.end_dt)
+    const day = (ymd: string) =>
+      new Date(`${ymd}T00:00:00Z`).toLocaleDateString(undefined, { ...dateOpts, timeZone: "UTC" })
+    return first === last ? `${day(first)} · All day` : `${day(first)} – ${day(last)}`
   }
   const timeOpts: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" }
   if (start.toDateString() === end.toDateString()) {
@@ -214,8 +218,7 @@ export function EventSheet({
       if (editing) {
         reset({
           title: editing.title,
-          start_dt: toFormTime(editing.start_dt, editing.all_day),
-          end_dt: toFormTime(editing.end_dt, editing.all_day),
+          ...toFormTimes(editing),
           all_day: editing.all_day,
           location: editing.location ?? "",
           description: editing.description ?? "",
@@ -480,6 +483,7 @@ export function EventSheet({
                   type={allDay ? "date" : "datetime-local"}
                   {...register("end_dt")}
                 />
+                {errors.end_dt && <p className="text-destructive text-sm">{errors.end_dt.message}</p>}
               </div>
             </div>
 

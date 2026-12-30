@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
-import { CheckIcon, StarIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon, StarIcon } from "lucide-react"
 
 import { useApi } from "@/hooks/use-api"
 import { useOccurrences } from "@/hooks/use-calendars"
@@ -18,6 +18,7 @@ import { LoadError, loadState } from "@/components/load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AllDoneCelebration } from "@/components/tasks/all-done-celebration"
 import { StarPop } from "@/components/tasks/star-pop"
+import { ScrollHint } from "@/components/today/scroll-hint"
 import { MEAL_SLOTS } from "@/lib/types/meal"
 import { fillWithText, readableTextOn } from "@/lib/colors"
 import { cn } from "@/lib/utils"
@@ -86,7 +87,26 @@ function eventSort(a: OccurrenceOut, b: OccurrenceOut) {
   return a.start_dt.localeCompare(b.start_dt)
 }
 
-/** Today's events, with what's happening now highlighted and what's over dimmed. */
+/** Finished events and chores fold behind this, so what is left fits on the wall. */
+function FoldToggle({ open, onClick, children }: { open: boolean; onClick: () => void; children: ReactNode }) {
+  // Sits in a header line, so folding always saves height.
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onClick}
+      className="touch-target text-muted-foreground relative flex items-center gap-1 text-left text-sm font-medium"
+    >
+      {children}
+      <ChevronDownIcon className={cn("size-4", open && "rotate-180")} />
+    </button>
+  )
+}
+
+/** How long a chore ticked here stays in place, so it can be seen and undone. */
+const JUST_TICKED_MS = 8_000
+
+/** Today's events, with what's happening now highlighted. What's over is folded away. */
 function Schedule({
   occurrences,
   load,
@@ -100,12 +120,22 @@ function Schedule({
     return () => clearInterval(id)
   }, [])
 
+  const [showPast, setShowPast] = useState(false)
   const sorted = useMemo(() => [...occurrences].sort(eventSort), [occurrences])
+  const pastCount = sorted.filter((o) => !o.all_day && new Date(o.end_dt).getTime() <= nowMs).length
+  const shown = showPast ? sorted : sorted.filter((o) => o.all_day || new Date(o.end_dt).getTime() > nowMs)
 
   return (
     <section className="bg-card ring-foreground/5 flex min-h-0 flex-1 flex-col gap-3 rounded-3xl p-5 shadow-sm ring-1">
       <div className="flex items-baseline justify-between">
         <h2 className="font-heading text-2xl font-semibold">Today</h2>
+        {pastCount > 0 && !load.failed && !load.waiting && (
+          <span className="mr-auto ml-4">
+            <FoldToggle open={showPast} onClick={() => setShowPast((v) => !v)}>
+              {pastCount} earlier
+            </FoldToggle>
+          </span>
+        )}
         <Link href="/device/calendar" className="touch-target relative text-primary text-sm font-medium">
           Calendar
         </Link>
@@ -119,8 +149,12 @@ function Schedule({
           Nothing scheduled today 🎈
         </p>
       ) : (
-        <ul className="thin-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-          {sorted.map((o) => {
+        <ScrollHint className="flex flex-col gap-2">
+          {shown.length === 0 && (
+            <p className="text-muted-foreground py-6 text-center text-lg">Nothing else today 🎈</p>
+          )}
+          <ul className="flex flex-col gap-2">
+          {shown.map((o) => {
             const start = new Date(o.start_dt).getTime()
             const end = new Date(o.end_dt).getTime()
             const isNow = !o.all_day && start <= nowMs && nowMs < end
@@ -167,7 +201,8 @@ function Schedule({
               </li>
             )
           })}
-        </ul>
+          </ul>
+        </ScrollHint>
       )}
     </section>
   )
@@ -254,6 +289,14 @@ function Chores({
   const uncomplete = useUncompleteTask(familyId)
 
   const stars = useMemo(() => new Map(balances.map((b) => [b.member_id, b.available])), [balances])
+
+  const [showDone, setShowDone] = useState<Set<string>>(() => new Set())
+  const [justTicked, setJustTicked] = useState<Set<string>>(() => new Set())
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  useEffect(() => {
+    const pending = timers.current
+    return () => pending.forEach(clearTimeout)
+  }, [])
   const cards = useMemo(
     () =>
       members
@@ -275,7 +318,19 @@ function Chores({
   function toggle(o: TaskOccurrenceOut, memberId: string, done: boolean) {
     const vars = { taskId: o.task_id, memberId, occurrenceDate: o.occurrence_date }
     if (done) uncomplete.mutate(vars)
-    else complete.mutate(vars)
+    else {
+      const key = `${o.task_id}:${memberId}`
+      setJustTicked((prev) => new Set(prev).add(key))
+      clearTimeout(timers.current.get(key))
+      timers.current.set(
+        key,
+        setTimeout(
+          () => setJustTicked((prev) => new Set([...prev].filter((k) => k !== key))),
+          JUST_TICKED_MS,
+        ),
+      )
+      complete.mutate(vars)
+    }
   }
 
   return (
@@ -300,13 +355,27 @@ function Chores({
           No chores today 🎉
         </div>
       ) : (
-        <div className="thin-scrollbar grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-3 overflow-y-auto xl:grid-cols-2">
-          {cards.map(({ member, items }) => {
+        <ScrollHint>
+        {/* Two stacks rather than grid rows, so a card that has folded lets the next one move up.
+            On a narrow wall the stacks dissolve and `order` restores the family's order. */}
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
+          {[0, 1].map((column) => (
+            <div key={column} className="contents xl:flex xl:min-w-0 xl:flex-1 xl:flex-col xl:gap-3">
+          {cards.map(({ member, items }, index) => {
+            if (index % 2 !== column) return null
             const doneCount = items.filter((o) => o.completed_member_ids.includes(member.id)).length
             const allDone = doneCount === items.length
+            const open = showDone.has(member.id)
+            const visible = items.filter(
+              (o) =>
+                open ||
+                !o.completed_member_ids.includes(member.id) ||
+                justTicked.has(`${o.task_id}:${member.id}`),
+            )
             return (
               <div
                 key={member.id}
+                style={{ order: index }}
                 className="bg-card ring-foreground/5 relative flex flex-col gap-3 rounded-3xl p-4 shadow-sm ring-1"
               >
                 <AllDoneCelebration active={allDone} />
@@ -319,9 +388,25 @@ function Chores({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-lg leading-tight font-semibold">{member.name}</p>
-                    <p className="text-muted-foreground text-sm">
-                      {allDone ? "All done — nice work!" : `${doneCount} of ${items.length} done`}
-                    </p>
+                    {doneCount === 0 ? (
+                      <p className="text-muted-foreground text-sm">0 of {items.length} done</p>
+                    ) : (
+                      <FoldToggle
+                        open={open}
+                        onClick={() =>
+                          setShowDone((prev) => {
+                            const next = new Set(prev)
+                            if (!next.delete(member.id)) next.add(member.id)
+                            return next
+                          })
+                        }
+                      >
+                        <span>
+                          {allDone ? "All done — nice work!" : `${doneCount} of ${items.length} done`}{" "}
+                          <span className="text-primary-strong whitespace-nowrap">· {open ? "Hide" : "Show"}</span>
+                        </span>
+                      </FoldToggle>
+                    )}
                   </div>
                   {stars.has(member.id) && (
                     <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-base font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
@@ -340,7 +425,7 @@ function Chores({
                   />
                 </div>
                 <ul className="flex flex-col gap-1.5">
-                  {items.map((o) => (
+                  {visible.map((o) => (
                     <ChoreLine
                       key={o.task_id}
                       occurrence={o}
@@ -352,7 +437,10 @@ function Chores({
               </div>
             )
           })}
+            </div>
+          ))}
         </div>
+        </ScrollHint>
       )}
     </section>
   )

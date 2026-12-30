@@ -32,6 +32,7 @@ import type {
   EventDraft,
   EventExtractionResult,
 } from "@/lib/types/magic-import"
+import { eventTimesToWire } from "@/lib/all-day"
 
 type RowStatus = "idle" | "saving" | "saved" | "error"
 
@@ -152,8 +153,7 @@ function ImportFlow({
           title: row.title.trim(),
           location: row.location.trim() || undefined,
           description: row.description.trim() || undefined,
-          start_dt: new Date(row.start).toISOString(),
-          end_dt: new Date(row.end).toISOString(),
+          ...eventTimesToWire(row.all_day, row.start, row.end),
           all_day: row.all_day,
           is_countdown: row.is_countdown,
         })

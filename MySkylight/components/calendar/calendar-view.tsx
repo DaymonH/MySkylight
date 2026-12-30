@@ -59,6 +59,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { eventTimesToWire } from "@/lib/all-day"
 import { cn } from "@/lib/utils"
 import type {
   CalendarView,
@@ -82,11 +83,11 @@ function toYMD(d: Date) {
 
 function weekStart(d: Date) {
   const s = new Date(d)
-  s.setDate(s.getDate() - s.getDay())
+  s.setDate(s.getDate() - ((s.getDay() + 6) % 7)) // weeks start on Monday
   return s
 }
 
-// The "week" view shows 7 days (Sun–Sat) on tablets/desktop/wall display, but only 3
+// The "week" view shows 7 days (Mon–Sun) on tablets/desktop/wall display, but only 3
 // consecutive days starting at the anchor on a phone, where 7 columns are unreadable.
 const PHONE_WEEK_DAYS = 3
 function windowStart(d: Date, span: number) {
@@ -354,8 +355,7 @@ export function CalendarView({
   ) {
     const payload = {
       ...data,
-      start_dt: new Date(data.start_dt).toISOString(),
-      end_dt: new Date(data.end_dt).toISOString(),
+      ...eventTimesToWire(data.all_day, data.start_dt, data.end_dt),
       rrule: data.rrule || undefined,
       location: data.location || undefined,
       description: data.description || undefined,
