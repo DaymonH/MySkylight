@@ -6,6 +6,7 @@ import type { OccurrenceOut } from "@/lib/types/calendar"
 import { PlusIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EventDot } from "./event-dot"
+import { groupByDay, timeOn } from "@/lib/event-days"
 
 interface MonthViewProps {
   year: number
@@ -33,11 +34,6 @@ const LARGE_EVENT_PX = 32 // one EventDot row including the list's flex gap
 
 function toYMD(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-}
-
-function timeLabel(occ: OccurrenceOut) {
-  if (occ.all_day) return "All day"
-  return new Date(occ.start_dt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
 }
 
 export function MonthView({ year, month, occurrences, onDayClick, onEventClick, onViewDay, large = false, compact = false }: MonthViewProps) {
@@ -72,15 +68,7 @@ export function MonthView({ year, month, occurrences, onDayClick, onEventClick, 
     return out
   }, [year, month])
 
-  const byDay = useMemo(() => {
-    const map = new Map<string, OccurrenceOut[]>()
-    for (const occ of occurrences) {
-      const key = occ.occurrence_date
-      if (!map.has(key)) map.set(key, [])
-      map.get(key)!.push(occ)
-    }
-    return map
-  }, [occurrences])
+  const byDay = useMemo(() => groupByDay(occurrences), [occurrences])
 
   const weeks = cells.length / 7
 
@@ -306,7 +294,7 @@ export function MonthView({ year, month, occurrences, onDayClick, onEventClick, 
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{occ.title}</span>
-                      <span className="text-muted-foreground block text-xs">{timeLabel(occ)}</span>
+                      <span className="text-muted-foreground block text-xs">{timeOn(occ, selected)}</span>
                     </span>
                   </button>
                 </li>

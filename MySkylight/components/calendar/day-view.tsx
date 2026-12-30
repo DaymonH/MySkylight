@@ -10,6 +10,7 @@ import type { Span } from "@/lib/event-drag"
 import type { WeatherDay } from "@/hooks/use-weather"
 import { WeatherIcon } from "./weather-icon"
 import { packDayEvents, minutesNow, slotTimeFromOffset } from "./event-layout"
+import { dayCount, fillsDay, groupByDay, timeOn } from "@/lib/event-days"
 import { NowLine } from "./now-line"
 import { useTodayYMD } from "@/hooks/use-today"
 
@@ -105,9 +106,11 @@ export function DayView({
     const y = ((nowMin - startMinClamp) / 60) * hourHeight
     el.scrollTop = Math.max(0, y - el.clientHeight / 3)
   }, [availH, isToday]) // eslint-disable-line react-hooks/exhaustive-deps
-  const allDay = occurrences.filter((o) => o.all_day)
-  const timed = occurrences.filter((o) => !o.all_day)
-  const positioned = packDayEvents(timed)
+  const ymd = toYMD(date)
+  const onDay = groupByDay(occurrences).get(ymd) ?? []
+  const allDay = onDay.filter((o) => fillsDay(o, ymd))
+  const timed = onDay.filter((o) => !fillsDay(o, ymd))
+  const positioned = packDayEvents(timed, ymd)
 
   return (
     <div className="flex h-full flex-col">
@@ -225,15 +228,15 @@ export function DayView({
                   </span>
                   {height > 34 && (
                     <span className="truncate text-xs">
-                      {start.toLocaleTimeString([], {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}{" "}
-                      –{" "}
-                      {end.toLocaleTimeString([], {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
+                      {dayCount(p.occ) > 1
+                        ? timeOn(p.occ, ymd)
+                        : `${start.toLocaleTimeString([], {
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })} – ${end.toLocaleTimeString([], {
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}`}
                     </span>
                   )}
                   {height > 54 && p.occ.location && (
