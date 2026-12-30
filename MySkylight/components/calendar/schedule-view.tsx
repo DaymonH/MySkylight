@@ -38,7 +38,8 @@ function formatTime(occ: OccurrenceOut, day: string) {
     month: "short",
     day: "numeric",
   })
-  return `${time} · until ${until}`
+  // The date wraps as one piece, never leaving a lone day number on a phone.
+  return `${time} · until ${until.replace(/ /g, "\u00a0")}`
 }
 
 function MemberAvatars({ members }: { members: MemberBrief[] }) {

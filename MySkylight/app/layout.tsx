@@ -4,6 +4,8 @@ import { Fraunces, Geist_Mono, Inter } from "next/font/google"
 import { Toaster } from "@/components/ui/sonner"
 
 import "./globals.css"
+import "./looks.css"
+import { displayPrefsScript } from "@/lib/display-prefs"
 import { Providers } from "@/components/providers"
 import { cn } from "@/lib/utils"
 
@@ -68,6 +70,7 @@ export default function RootLayout({
               __html: `(function(){try{var v=localStorage.getItem("skylight:settings:palette");var ok=["coral","hearth","midnight","graphite","ocean","berry","meadow"];document.documentElement.setAttribute("data-palette",ok.indexOf(v)>-1?v:"coral")}catch(e){}})()`,
             }}
           />
+          <script dangerouslySetInnerHTML={{ __html: displayPrefsScript }} />
           <Providers>{children}</Providers>
           <Toaster richColors position="top-center" expand />
         </body>

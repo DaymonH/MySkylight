@@ -1,0 +1,97 @@
+/*
+ * Selectable looks (Settings → Look). "warm" is the base design, so it has no rules.
+ * A look sets type, shape, spacing and how panels are drawn; the colour theme
+ * ([data-palette]) stays a separate choice. Panels are the `bg-card` surfaces.
+ * Flat selectors only: the wall tablet's floor is Chrome 111 (no native nesting).
+ * These rules are unlayered on purpose, so they win over utility classes.
+ */
+
+/* Wall text size. 1.2 is the base (see --kiosk-scale in globals.css). */
+html[data-surface="device"][data-text="large"] {
+  --kiosk-scale: 1.35;
+}
+html[data-surface="device"][data-text="largest"] {
+  --kiosk-scale: 1.5;
+}
+
+/* ── Calm: no boxes, sans headings at medium weight, hairlines ─────────── */
+html[data-look="calm"] {
+  --font-heading: var(--font-sans);
+  --radius: 0.375rem;
+}
+html[data-look="calm"] .font-heading {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+html[data-look="calm"] .bg-card.shadow-sm {
+  background: transparent;
+  box-shadow: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+html[data-look="calm"] [data-ui="chore"] {
+  background: transparent;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+/* ── Bold: heavy sans, thick edges, a colour band for each person ──────── */
+html[data-look="bold"] {
+  --font-heading: var(--font-sans);
+  --radius: 0.75rem;
+}
+html[data-look="bold"] .font-heading {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+html[data-look="bold"] [data-ui="clock"] {
+  font-size: 6rem;
+}
+html[data-look="bold"] .bg-card.shadow-sm {
+  box-shadow: none;
+  border: 2px solid var(--border);
+}
+html[data-look="bold"] [data-ui="person-head"] {
+  background: var(--person);
+  color: var(--on-person);
+  margin: calc(var(--panel-pad, 1rem) * -1) calc(var(--panel-pad, 1rem) * -1) 0;
+  padding: 0.75rem var(--panel-pad, 1rem);
+  border-radius: calc(var(--radius) * 2.2 - 2px) calc(var(--radius) * 2.2 - 2px) 0 0;
+}
+/* Everything written on the band takes the band's text colour. */
+html[data-look="bold"] [data-ui="person-head"] p,
+html[data-look="bold"] [data-ui="person-head"] button,
+html[data-look="bold"] [data-ui="person-head"] span:not([data-ui="stars"], [data-ui="stars"] *) {
+  color: var(--on-person);
+}
+html[data-look="bold"] [data-ui="person-head"] [data-ui="avatar"] {
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+}
+html[data-look="bold"] [data-ui="chore"] {
+  border-width: 2px;
+}
+html[data-look="bold"] [data-ui="chore"] .font-medium,
+html[data-look="bold"] [data-ui="chore"] .text-lg {
+  font-weight: 700;
+}
+html[data-look="bold"] [data-ui="event"] {
+  border-left-width: 0.625rem;
+}
+
+/* ── Compact: tighter spacing, smaller corners, flat panels ────────────── */
+html[data-look="compact"] {
+  --font-heading: var(--font-sans);
+  --spacing: 0.21rem;
+  --radius: 0.3rem;
+}
+html[data-look="compact"] .font-heading {
+  font-weight: 600;
+}
+html[data-look="compact"] [data-ui="clock"] {
+  font-size: 3rem;
+}
+html[data-look="compact"] .bg-card.shadow-sm {
+  box-shadow: none;
+  border: 1px solid var(--border);
+}

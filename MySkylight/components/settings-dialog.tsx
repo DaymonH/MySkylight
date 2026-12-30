@@ -28,6 +28,8 @@ import {
 import { useVisibleHours } from "@/hooks/use-visible-hours"
 import { useSleepSettings } from "@/hooks/use-sleep-settings"
 import { PALETTES, usePalette } from "@/hooks/use-palette"
+import { useDisplayPref } from "@/hooks/use-display-pref"
+import { LOOKS, TEXT_SIZES } from "@/lib/display-prefs"
 import { cn } from "@/lib/utils"
 
 const THEME_OPTIONS = [
@@ -57,6 +59,8 @@ export function SettingsButton({
   const [open, setOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const { palette, setPalette } = usePalette()
+  const [look, setLook] = useDisplayPref("look")
+  const [textSize, setTextSize] = useDisplayPref("text")
   const { start, end, setRange } = useVisibleHours()
   const { settings: sleep, update: updateSleep } = useSleepSettings()
   // Only the wall display (the labelled rail item) sleeps; the phone app never does.
@@ -121,6 +125,48 @@ export function SettingsButton({
               ))}
             </RadioGroup>
           </section>
+
+          {/* Look — type, shape and spacing; separate from the color theme */}
+          <section className="grid gap-3">
+            <div>
+              <h3 className="text-sm font-medium">Look</h3>
+              <p className="text-xs text-muted-foreground">Applies to this screen only.</p>
+            </div>
+            <RadioGroup value={look} onValueChange={setLook} aria-label="Look" className="grid grid-cols-2 gap-2">
+              {LOOKS.map((l) => (
+                <Label
+                  key={l.id}
+                  htmlFor={`look-${l.id}`}
+                  className="flex cursor-pointer items-start gap-2 rounded-md border bg-background px-3 py-2 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
+                >
+                  <RadioGroupItem id={`look-${l.id}`} value={l.id} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium leading-tight">{l.name}</span>
+                    <span className="block text-xs font-normal text-muted-foreground">{l.hint}</span>
+                  </span>
+                </Label>
+              ))}
+            </RadioGroup>
+          </section>
+
+          {/* Text size (wall display only) */}
+          {isDevice && (
+            <section className="grid gap-3">
+              <h3 className="text-sm font-medium">Text size</h3>
+              <RadioGroup value={textSize} onValueChange={setTextSize} aria-label="Text size" className="grid grid-cols-3 gap-2">
+                {TEXT_SIZES.map((t) => (
+                  <Label
+                    key={t.id}
+                    htmlFor={`text-${t.id}`}
+                    className="flex cursor-pointer items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
+                  >
+                    <RadioGroupItem id={`text-${t.id}`} value={t.id} />
+                    <span>{t.name}</span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </section>
+          )}
 
           {/* Color theme — palette applied to both light and dark */}
           <section className="grid gap-3">
