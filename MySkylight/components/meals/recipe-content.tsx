@@ -106,7 +106,7 @@ export function RecipeContent({
           <ol className="flex flex-col gap-3">
             {steps.map((step, i) => (
               <li key={i} className="flex gap-3">
-                <span className="bg-primary/10 text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">
+                <span className="bg-primary/10 text-primary-strong flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">
                   {i + 1}
                 </span>
                 <span className="leading-relaxed break-words">{step}</span>

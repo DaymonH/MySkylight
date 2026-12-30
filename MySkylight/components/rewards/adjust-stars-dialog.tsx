@@ -88,7 +88,7 @@ export function AdjustStarsDialog({
 
         <p className="flex items-center gap-1.5 text-sm">
           Right now:
-          <span className="flex items-center gap-1 font-semibold text-amber-500">
+          <span className="flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
             <StarIcon className="size-4 fill-amber-400 text-amber-400" />
             {balance.available}
           </span>

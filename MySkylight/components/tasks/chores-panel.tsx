@@ -18,6 +18,7 @@ import { toast } from "sonner"
 
 import { ChoresViewSwitch } from "@/components/chores-view-switch"
 import { useApi } from "@/hooks/use-api"
+import { LoadError, loadState } from "@/components/load-state"
 import { useRealtime } from "@/hooks/use-realtime"
 import { useTodayYMD } from "@/hooks/use-today"
 import {
@@ -44,6 +45,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ChoreFilterBar } from "@/components/tasks/chore-filter-bar"
 import { ClearMissedButton } from "@/components/tasks/clear-missed-button"
 import { StarPop } from "@/components/tasks/star-pop"
+import { fillWithText, readableTextOn } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import { ApiError, isDefiniteClientError } from "@/lib/api-client"
 import {
@@ -123,8 +125,11 @@ export function ChoresPanel({ familyId }: { familyId: string }) {
   })
   const { data: routines = [] } = useRoutines(familyId)
   const { data: tasks = [] } = useTasks(familyId)
-  const { data: mainOccs = [], isLoading } = useTaskOccurrences(familyId, mainFrom, mainTo)
-  const { data: pastOccs = [] } = useTaskOccurrences(familyId, overdueFrom, overdueTo)
+  const mainQuery = useTaskOccurrences(familyId, mainFrom, mainTo)
+  const pastQuery = useTaskOccurrences(familyId, overdueFrom, overdueTo)
+  const { data: mainOccs = [] } = mainQuery
+  const { data: pastOccs = [] } = pastQuery
+  const load = loadState(mainQuery, pastQuery)
 
   const complete = useCompleteTask(familyId)
   const uncomplete = useUncompleteTask(familyId)
@@ -281,7 +286,7 @@ export function ChoresPanel({ familyId }: { familyId: string }) {
   return (
     <div className="thin-scrollbar mx-auto flex w-full max-w-2xl flex-col gap-4 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 [&>*]:shrink-0">
       <header className="flex flex-wrap items-center gap-3">
-        <div className="flex-1">
+        <div className="min-w-[min(12rem,100%)] flex-1">
           <h1 className="font-heading text-xl font-semibold tracking-tight">Chores</h1>
           <p className="text-muted-foreground text-sm">
             Tap the circle to mark a chore done.
@@ -297,7 +302,9 @@ export function ChoresPanel({ familyId }: { familyId: string }) {
         routines={routines}
       />
 
-      {isLoading ? (
+      {load.failed ? (
+        <LoadError what="your chores" offline={load.offline} onRetry={load.retry} />
+      ) : load.waiting ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-16 w-full rounded-2xl" />
@@ -321,7 +328,7 @@ export function ChoresPanel({ familyId }: { familyId: string }) {
         <div className="flex flex-col gap-5">
           {overdueItems.length > 0 && (
             <section className="flex flex-col gap-2 rounded-2xl border border-amber-300/60 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
-              <header className="flex items-center gap-2">
+              <header className="flex flex-wrap items-center gap-2">
                 <AlertTriangleIcon className="size-4 text-amber-600 dark:text-amber-400" />
                 <h2 className="text-sm font-semibold">Missed ({overdueItems.length})</h2>
                 <span className="text-muted-foreground ml-auto text-xs">Still not done</span>
@@ -473,13 +480,14 @@ function ChoreListRow({
           aria-pressed={soloDone}
           aria-label={`${soloDone ? "Undo" : "Mark"} ${o.title} done`}
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+            "touch-target relative flex size-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
             "focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-2",
-            soloDone ? "text-white" : "hover:bg-muted/60",
+            !soloDone && "hover:bg-muted/60",
           )}
           style={{
             borderColor: solo.color,
             backgroundColor: soloDone ? solo.color : undefined,
+            color: soloDone ? readableTextOn(solo.color) : undefined,
           }}
         >
           {soloDone && <CheckIcon className="size-5 animate-in zoom-in-50" />}
@@ -488,7 +496,7 @@ function ChoreListRow({
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            "truncate font-medium leading-tight",
+            "break-words font-medium leading-tight",
             (o.is_skipped || allDone) && "text-muted-foreground line-through",
           )}
         >
@@ -505,7 +513,7 @@ function ChoreListRow({
           )}
           {routineName && <span>{routineName}</span>}
           {o.star_value > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-amber-500">
+            <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-300">
               <StarIcon className="size-3 fill-amber-400 text-amber-400" />
               {o.star_value}
             </span>
@@ -525,8 +533,8 @@ function ChoreListRow({
         ) : solo ? (
           <span
             title={solo.name}
-            className="flex size-9 items-center justify-center rounded-full text-xs font-semibold text-white"
-            style={{ backgroundColor: solo.color }}
+            className="flex size-9 items-center justify-center rounded-full text-xs font-semibold"
+            style={{ ...fillWithText(solo.color) }}
           >
             {initials(solo.name)}
           </span>
@@ -542,14 +550,16 @@ function ChoreListRow({
                 aria-label={`${done ? "Undo" : "Mark"} ${o.title} done for ${m.name}`}
                 title={m.name}
                 className={cn(
-                  "relative flex size-9 items-center justify-center rounded-full border-2 text-xs font-semibold transition-all",
+                  "touch-target relative flex size-9 items-center justify-center rounded-full border-2 text-xs font-semibold transition-all",
                   "focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-2",
-                  done ? "text-white" : "hover:bg-muted/60",
+                  !done && "hover:bg-muted/60",
                 )}
                 style={{
                   borderColor: m.color,
                   backgroundColor: done ? m.color : undefined,
-                  color: done ? undefined : m.color,
+                  // Not done: the ring carries the member's color. Initials in that color
+                  // were too faint to read in one theme or the other.
+                  color: done ? readableTextOn(m.color) : undefined,
                 }}
               >
                 {done ? <CheckIcon className="size-5 animate-in zoom-in-50" /> : initials(m.name)}
@@ -564,7 +574,7 @@ function ChoreListRow({
               <button
                 type="button"
                 aria-label={`Options for ${o.title}`}
-                className="text-muted-foreground hover:bg-muted/40 hover:text-foreground flex size-8 items-center justify-center rounded-full transition-colors"
+                className="touch-target relative text-muted-foreground hover:bg-muted/40 hover:text-foreground flex size-8 items-center justify-center rounded-full transition-colors"
               >
                 <EllipsisVerticalIcon className="size-4" />
               </button>

@@ -20,7 +20,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { MEMBER_COLORS } from "@/lib/colors"
+import { MEMBER_COLORS, readableTextOn } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 
 export interface EditableMember {
@@ -122,7 +122,7 @@ export function MemberEditSheet({ familyId, member, open, onOpenChange }: Member
                     )}
                     style={{ backgroundColor: c }}
                   >
-                    {selected && <CheckIcon className="size-4 text-white" />}
+                    {selected && <CheckIcon style={{ color: readableTextOn(c) }} className="size-4" />}
                   </button>
                 )
               })}

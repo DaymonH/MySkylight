@@ -44,7 +44,7 @@ export function CalendarColorPicker({
           type="button"
           disabled={disabled}
           aria-label={`Change color for ${label}`}
-          className="hover:bg-muted focus-visible:ring-ring flex size-7 flex-shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
+          className="touch-target relative hover:bg-muted focus-visible:ring-ring flex size-7 flex-shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
         >
           <span
             className="size-3.5 rounded-full ring-1 ring-foreground/15"

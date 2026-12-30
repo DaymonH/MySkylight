@@ -1,6 +1,6 @@
 "use client"
 
-import { QueryClient } from "@tanstack/react-query"
+import { QueryClient, onlineManager } from "@tanstack/react-query"
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
 import { useState } from "react"
@@ -12,6 +12,11 @@ import {
   PERSIST_MAX_AGE_MS,
   createQueryPersister,
 } from "@/lib/query-persist"
+
+// TanStack assumes it is online until an `offline` event arrives, so a page
+// reloaded with no network never sees the "back online" change and keeps showing
+// whatever was cached, including ticks the server never got.
+if (typeof window !== "undefined") onlineManager.setOnline(navigator.onLine)
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(

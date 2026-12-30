@@ -51,7 +51,7 @@ export function WeatherIcon({
         <div className="flex items-center gap-0.5">
           <span>{wmoEmoji(code)}</span>
           <span className="font-medium tabular-nums">
-            {maxTemp}°<span className="opacity-60">/{minTemp}°</span>
+            {maxTemp}°<span>/{minTemp}°</span>
           </span>
         </div>
         {precipChance != null && precipChance >= 30 && (
@@ -72,7 +72,7 @@ export function WeatherIcon({
       <div className="flex items-center gap-1">
         <span className="text-base leading-none">{wmoEmoji(code)}</span>
         <span className="font-medium tabular-nums">{maxTemp}°</span>
-        <span className="tabular-nums opacity-70">/ {minTemp}°</span>
+        <span className="tabular-nums text-muted-foreground">/ {minTemp}°</span>
       </div>
       {precipChance != null && precipChance > 0 && (
         <div className="flex items-center gap-1 tabular-nums">

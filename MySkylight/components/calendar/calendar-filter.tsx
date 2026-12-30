@@ -57,7 +57,7 @@ export function CalendarFilter({
           <Layers3Icon />
           <span className={large ? "" : "hidden sm:inline"}>Calendars</span>
           {someHidden && (
-            <span className="bg-primary/15 text-primary ml-0.5 rounded-full px-1.5 text-xs font-medium tabular-nums">
+            <span className="bg-primary/15 text-primary-strong ml-0.5 rounded-full px-1.5 text-xs font-medium tabular-nums">
               {shownCount}/{sources.length}
             </span>
           )}

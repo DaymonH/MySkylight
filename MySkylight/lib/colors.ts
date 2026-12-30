@@ -77,24 +77,41 @@ const ON_LIGHT = "#1c1917"
 const ON_DARK = "#ffffff"
 
 /**
- * Pick a readable text color (near-black or white) for text/initials placed on a
- * solid background `hex`. Light palette colors — amber (#f59e0b), sky (#0ea5e9) —
- * are unreadable under white, so we flip to dark text using WCAG relative
- * luminance. Falls back to white for any value we can't parse as #rrggbb.
+ * Pick a readable text color (near-black or white) for a shape or initials placed
+ * on a solid background `hex`. Light palette colors (amber #f59e0b, sky #0ea5e9)
+ * are unreadable under white, so we flip to dark using WCAG relative luminance.
+ * White on any color this returns it for reaches at least 3:1, which is enough
+ * for an icon; for text use `fillWithText`. Falls back to white for any value we
+ * can't parse as #rrggbb.
  */
 export function readableTextOn(hex: string): string {
-  const c = hex?.replace("#", "")
-  if (!c || c.length !== 6) return ON_DARK
-  const r = parseInt(c.slice(0, 2), 16) / 255
-  const g = parseInt(c.slice(2, 4), 16) / 255
-  const b = parseInt(c.slice(4, 6), 16) / 255
-  if ([r, g, b].some(Number.isNaN)) return ON_DARK
-  const lin = (v: number) =>
-    v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-  // 0.30 sits in the gap between the darker palette colors (coral/teal/green,
-  // L≈0.23–0.27, which read fine under white — matching the brand's own
-  // white-on-coral primary button) and the light ones (amber L≈0.44, sky
-  // L≈0.33) where white text drops below 3:1 contrast and must flip to dark.
-  return L > 0.3 ? ON_LIGHT : ON_DARK
+  const L = luminance(hex)
+  return L !== null && L > 0.3 ? ON_LIGHT : ON_DARK
+}
+
+/**
+ * Background and text color for text on a member or event color, at 4.5:1 or
+ * better. Light colors keep their shade and take dark text. The rest keep white
+ * text on the same hue, deepened only as far as white needs.
+ */
+export function fillWithText(hex: string): { backgroundColor: string; color: string } {
+  const color = readableTextOn(hex)
+  let fill = hex
+  if (color === ON_DARK && luminance(hex) !== null) {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    for (let k = 0.98; 1.05 / ((luminance(fill) ?? 0) + 0.05) < 4.5; k -= 0.02) {
+      fill = "#" + rgb.map((v) => Math.round(v * k).toString(16).padStart(2, "0")).join("")
+    }
+  }
+  return { backgroundColor: fill, color }
+}
+
+/** WCAG relative luminance of `#rrggbb`, or null for anything else. */
+function luminance(hex: string): number | null {
+  if (!/^#[0-9a-f]{6}$/i.test(hex ?? "")) return null
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }

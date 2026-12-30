@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
+import { fillWithText } from "@/lib/colors"
+import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
@@ -119,6 +121,17 @@ function toDatetimeLocal(iso: string) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** A date input takes only `YYYY-MM-DD`, a datetime-local only `YYYY-MM-DDTHH:MM`. */
+function toFieldValue(value: string, allDay: boolean, time: string) {
+  if (allDay) return value.slice(0, 10)
+  return value.length > 10 ? value : `${value}T${time}`
+}
+
+/** All-day events are floating dates stored at midnight UTC, so read the date as written. */
+function toFormTime(iso: string, allDay: boolean) {
+  return allDay ? iso.slice(0, 10) : toDatetimeLocal(iso)
+}
+
 // Human-readable "when" for the read-only details view (external mirror events).
 function formatWhen(occ: OccurrenceOut) {
   const start = new Date(occ.start_dt)
@@ -179,6 +192,8 @@ export function EventSheet({
     control,
     watch,
     reset,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -199,8 +214,8 @@ export function EventSheet({
       if (editing) {
         reset({
           title: editing.title,
-          start_dt: toDatetimeLocal(editing.start_dt),
-          end_dt: toDatetimeLocal(editing.end_dt),
+          start_dt: toFormTime(editing.start_dt, editing.all_day),
+          end_dt: toFormTime(editing.end_dt, editing.all_day),
           all_day: editing.all_day,
           location: editing.location ?? "",
           description: editing.description ?? "",
@@ -436,17 +451,22 @@ export function EventSheet({
                   <Switch
                     id="all_day"
                     checked={field.value}
-                    onCheckedChange={field.onChange}
+                    onCheckedChange={(on) => {
+                      field.onChange(on)
+                      setValue("start_dt", toFieldValue(getValues("start_dt"), on, "09:00"))
+                      setValue("end_dt", toFieldValue(getValues("end_dt"), on, "10:00"))
+                    }}
                   />
                 )}
               />
             </div>
 
             {/* Times */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className={cn("grid gap-3", allDay ? "grid-cols-2" : "grid-cols-1")}>
               <div className="space-y-1.5">
                 <Label htmlFor="start_dt">Starts</Label>
                 <Input
+                  key={allDay ? "date" : "datetime"}
                   id="start_dt"
                   type={allDay ? "date" : "datetime-local"}
                   {...register("start_dt")}
@@ -455,6 +475,7 @@ export function EventSheet({
               <div className="space-y-1.5">
                 <Label htmlFor="end_dt">Ends</Label>
                 <Input
+                  key={allDay ? "date" : "datetime"}
                   id="end_dt"
                   type={allDay ? "date" : "datetime-local"}
                   {...register("end_dt")}
@@ -533,9 +554,8 @@ export function EventSheet({
                             style={
                               selected
                                 ? {
-                                    backgroundColor: m.color,
+                                    ...fillWithText(m.color),
                                     borderColor: m.color,
-                                    color: "#fff",
                                   }
                                 : { borderColor: m.color }
                             }

@@ -15,6 +15,7 @@ import {
 
 import { useApplyBalancePlan, useBalancePlan } from "@/hooks/use-tasks"
 import { describeTaskRrule, WEEKDAYS } from "@/lib/recurrence"
+import { fillWithText } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -309,7 +310,7 @@ function Step1({
                 className="gap-1.5 rounded-full"
                 style={
                   on
-                    ? { backgroundColor: m.color, borderColor: m.color, color: "#fff" }
+                    ? { ...fillWithText(m.color), borderColor: m.color }
                     : { borderColor: m.color }
                 }
               >
@@ -414,7 +415,7 @@ function Step2({
                 />
               </Button>
               {noEstimate && (
-                <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
                   estimate?
                 </span>
               )}

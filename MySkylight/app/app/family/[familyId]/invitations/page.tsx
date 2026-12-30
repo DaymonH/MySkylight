@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
+import { LoadError, loadState } from "@/components/load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -92,18 +93,22 @@ export default function InvitationsPage({ params }: { params: Promise<{ familyId
   }, [adding])
 
   // Mirror the backend guard (FamilyOwnerOrAdult): only owner/adult manage invites.
-  const { data: memberships } = useQuery({
+  const membershipsQuery = useQuery({
     queryKey: ["me", "memberships"],
     queryFn: () => api.get<MembershipResponse[]>("/me/memberships"),
   })
+  const { data: memberships } = membershipsQuery
   const myRole = memberships?.find((m) => m.family_id === familyId)?.role
   const canManage = myRole === "owner" || myRole === "adult"
 
-  const { data: invitations = [], isLoading } = useQuery({
+  const invitationsQuery = useQuery({
     queryKey: ["invitations", familyId],
     queryFn: () => api.get<InvitationOut[]>(`/families/${familyId}/invitations`),
     enabled: canManage,
   })
+  const { data: invitations = [] } = invitationsQuery
+  // Invitations stay disabled until memberships say this user may manage them.
+  const load = loadState(membershipsQuery, invitationsQuery)
 
   // Existing profiles without a login — candidates to link an invite to so the
   // invitee claims that profile (keeping its chores) instead of getting a new one.
@@ -268,7 +273,9 @@ export default function InvitationsPage({ params }: { params: Promise<{ familyId
         </Card>
       )}
 
-      {isLoading ? (
+      {load.failed ? (
+        <LoadError what="your invitations" offline={load.offline} onRetry={load.retry} />
+      ) : load.waiting ? (
         <div className="flex flex-col gap-2">
           {Array.from({ length: 2 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 rounded-2xl border p-3">

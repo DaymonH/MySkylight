@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import { readableTextOn } from "@/lib/colors"
+import { fillWithText } from "@/lib/colors"
 import type { OccurrenceOut } from "@/lib/types/calendar"
 import { useEventDrag } from "@/hooks/use-event-drag"
 import type { Span } from "@/lib/event-drag"
@@ -151,7 +151,7 @@ export function WeekView({
       {/* Sticky day header */}
       <div
         className="z-10 grid flex-shrink-0 border-b bg-background"
-        style={{ gridTemplateColumns: `3.5rem repeat(${dayCount}, 1fr)` }}
+        style={{ gridTemplateColumns: `3.5rem repeat(${dayCount}, minmax(0, 1fr))` }}
       >
         <div className="border-r" />
         {days.map((d, i) => {
@@ -168,7 +168,7 @@ export function WeekView({
               <div
                 className={cn(
                   "text-xs font-medium uppercase",
-                  isToday ? "text-primary" : "text-muted-foreground"
+                  isToday ? "text-primary-strong" : "text-muted-foreground"
                 )}
               >
                 {DOW[d.getDay()]}
@@ -196,7 +196,7 @@ export function WeekView({
       {hasAllDay && (
         <div
           className="grid flex-shrink-0 border-b"
-          style={{ gridTemplateColumns: `3.5rem repeat(${dayCount}, 1fr)` }}
+          style={{ gridTemplateColumns: `3.5rem repeat(${dayCount}, minmax(0, 1fr))` }}
         >
           <div className="flex items-center justify-end border-r px-1.5 py-1 text-[10px] text-muted-foreground uppercase">
             All day
@@ -215,8 +215,7 @@ export function WeekView({
                     onClick={() => onEventClick(occ)}
                     className="truncate rounded-md px-1.5 py-0.5 text-left text-xs font-medium shadow-sm ring-1 ring-black/5 transition-shadow active:shadow-md"
                     style={{
-                      backgroundColor: occ.effective_color,
-                      color: readableTextOn(occ.effective_color),
+                      ...fillWithText(occ.effective_color),
                     }}
                   >
                     {occ.title}
@@ -316,8 +315,7 @@ export function WeekView({
                           height,
                           left: `calc(${p.col * widthPct}% + 2px)`,
                           width: `calc(${widthPct}% - 4px)`,
-                          backgroundColor: p.occ.effective_color,
-                          color: readableTextOn(p.occ.effective_color),
+                          ...fillWithText(p.occ.effective_color),
                           ...(onEventMove ? drag.style(p.occ, height) : {}),
                         }}
                       >
@@ -325,7 +323,7 @@ export function WeekView({
                           {p.occ.title}
                         </span>
                         {height > 30 && (
-                          <span className="block truncate text-[10px] opacity-90">
+                          <span className="block truncate text-[10px]">
                             {new Date(p.occ.start_dt).toLocaleTimeString([], {
                               hour: "numeric",
                               minute: "2-digit",

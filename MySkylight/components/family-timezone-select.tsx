@@ -30,7 +30,7 @@ function listTimeZones(current: string): string[] {
     supportedValuesOf?: (key: string) => string[]
   }
   const zones = intl.supportedValuesOf ? intl.supportedValuesOf("timeZone") : []
-  return Array.from(new Set<string>(["UTC", current, ...zones]))
+  return Array.from(new Set<string>(["UTC", current, ...zones])).filter(Boolean)
 }
 
 /**
@@ -54,7 +54,8 @@ export function FamilyTimezoneSelect({ familyId }: { familyId: string }) {
   const role = memberships.find((m) => m.family_id === familyId)?.role
   const canEdit = role === "owner" || role === "adult"
 
-  const current = family?.timezone ?? "America/Denver"
+  // No made-up default: until the family loads, the zone is unknown.
+  const current = family?.timezone ?? ""
 
   const setTz = useMutation({
     mutationFn: (timezone: string) =>
@@ -81,7 +82,7 @@ export function FamilyTimezoneSelect({ familyId }: { familyId: string }) {
           disabled={setTz.isPending || !family}
         >
           <SelectTrigger id="family-tz" className="w-full sm:max-w-xs">
-            <SelectValue />
+            <SelectValue placeholder="Not loaded" />
           </SelectTrigger>
           <SelectContent>
             {listTimeZones(current).map((tz) => (
@@ -92,7 +93,7 @@ export function FamilyTimezoneSelect({ familyId }: { familyId: string }) {
           </SelectContent>
         </Select>
       ) : (
-        <p className="text-sm">{current}</p>
+        <p className="text-sm">{current || "Not loaded"}</p>
       )}
     </div>
   )

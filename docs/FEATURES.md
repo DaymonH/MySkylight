@@ -286,6 +286,8 @@ frontend (FE) pieces, and **acceptance criteria** (AC) that define "done".
   and quick-add **suggestions** from the family's past items per list type (`GET …/list-suggestions`,
   reads soft-deleted rows so history survives clearing; picking one reuses its quantity/category, and
   re-adding a completed item just un-checks it). The device board already lets you tap to check items.
+- **Update (2026-12-30):** the item editor on `/app` also has **Move up / Move down** buttons, so
+  reordering does not need a drag.
 - _Phase 4_
 
 ### F05 — Grocery Shopping (Instacart) 🔌 — ❌ DESCOPED

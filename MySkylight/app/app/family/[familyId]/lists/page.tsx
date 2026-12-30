@@ -51,6 +51,7 @@ import { ListItemSheet, type ListItemFormValues, NO_ASSIGNEE } from "@/component
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { LoadError, loadState } from "@/components/load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
@@ -64,6 +65,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { fillWithText } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import type { MemberBrief } from "@/lib/types/calendar"
 import type { ListItemOut, ListOut, ListType } from "@/lib/types/list"
@@ -110,7 +112,9 @@ export default function ListsPage({ params }: { params: Promise<{ familyId: stri
     queryKey: ["members", familyId],
     queryFn: () => api.get<MemberBrief[]>(`/families/${familyId}/members`),
   })
-  const { data: lists = [], isLoading } = useLists(familyId)
+  const listsQuery = useLists(familyId)
+  const { data: lists = [] } = listsQuery
+  const load = loadState(listsQuery)
 
   const createList = useCreateList(familyId)
 
@@ -166,7 +170,7 @@ export default function ListsPage({ params }: { params: Promise<{ familyId: stri
               type="button"
               onClick={() => setSelectedId(l.id)}
               className={cn(
-                "flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
+                "touch-target relative flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
                 active
                   ? "border-primary bg-primary text-primary-foreground"
                   : "hover:bg-muted text-muted-foreground",
@@ -178,7 +182,7 @@ export default function ListsPage({ params }: { params: Promise<{ familyId: stri
                 <span
                   className={cn(
                     "rounded-full px-1.5 text-xs",
-                    active ? "bg-primary-foreground/20" : "bg-muted-foreground/15",
+                    active ? "bg-black/15" : "bg-muted-foreground/10",
                   )}
                 >
                   {open}
@@ -237,7 +241,9 @@ export default function ListsPage({ params }: { params: Promise<{ familyId: stri
       )}
 
       {/* Selected list */}
-      {isLoading ? (
+      {load.failed ? (
+        <LoadError what="your lists" offline={load.offline} onRetry={load.retry} />
+      ) : load.waiting ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-14 w-full rounded-2xl" />
@@ -361,6 +367,22 @@ function ListPanel({
     )
   }
 
+  /** The tap alternative to dragging: one step up or down within its category. */
+  function moveWithinGroup(itemId: string, step: -1 | 1) {
+    const group = groups.find((g) => g.items.some((i) => i.id === itemId))
+    if (!group) return
+    const from = group.items.findIndex((i) => i.id === itemId)
+    const over = group.items[from + step]
+    if (!over) return
+    handleDragEnd(group.name, group.items, {
+      active: { id: itemId },
+      over: { id: over.id },
+    } as DragEndEvent)
+  }
+
+  const sheetGroup = groups.find((g) => g.items.some((i) => i.id === sheetItem?.id))?.items ?? []
+  const sheetIndex = sheetGroup.findIndex((i) => i.id === sheetItem?.id)
+
   function handleClearCompleted() {
     const n = completed.length
     clearCompleted.mutate(list.id, {
@@ -462,7 +484,7 @@ function ListPanel({
           </form>
         ) : (
           <>
-            <h2 className="font-heading flex-1 truncate text-lg font-semibold tracking-tight">
+            <h2 className="font-heading min-w-0 flex-1 break-words text-lg font-semibold tracking-tight">
               {list.name}
             </h2>
             <Badge variant="secondary" className="gap-1">
@@ -672,6 +694,15 @@ function ListPanel({
         isDeleting={deleteItem.isPending}
         members={members}
         editing={sheetItem}
+        order={
+          sheetItem && sheetGroup.length > 1
+            ? {
+                position: sheetIndex + 1,
+                count: sheetGroup.length,
+                onMove: (step) => moveWithinGroup(sheetItem.id, step),
+              }
+            : undefined
+        }
         showQuantity={isGrocery}
       />
     </section>
@@ -714,7 +745,7 @@ function ItemRow({
         <button
           type="button"
           aria-label={`Reorder ${item.text}`}
-          className="text-muted-foreground/60 hover:text-foreground -ml-1 flex size-6 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
+          className="touch-target relative text-muted-foreground hover:text-foreground -ml-1 flex size-6 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
           {...sort.attributes}
           {...sort.listeners}
         >
@@ -728,9 +759,9 @@ function ItemRow({
         aria-pressed={checked}
         aria-label={checked ? `Uncheck ${item.text}` : `Check ${item.text}`}
         className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-lg border-2 transition-colors",
+          "touch-target relative flex size-7 shrink-0 items-center justify-center rounded-lg border-2 transition-colors",
           "focus-visible:ring-ring/40 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50",
-          checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/30",
+          checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/70",
         )}
       >
         {checked && <CheckIcon className="size-4 duration-200 animate-in zoom-in-50" />}
@@ -739,7 +770,7 @@ function ItemRow({
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            "truncate font-medium leading-tight",
+            "break-words font-medium leading-tight",
             checked && "text-muted-foreground line-through",
           )}
         >
@@ -753,8 +784,8 @@ function ItemRow({
       {item.assignee && (
         <span
           title={item.assignee.name}
-          className="ring-background flex size-6 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2"
-          style={{ backgroundColor: item.assignee.color }}
+          className="ring-background flex size-6 items-center justify-center rounded-full text-[10px] font-semibold ring-2"
+          style={{ ...fillWithText(item.assignee.color) }}
         >
           {initials(item.assignee.name)}
         </span>

@@ -39,6 +39,7 @@ import { bucketLabel } from "@/components/tasks/time-wheel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { LoadError, loadState } from "@/components/load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   AlertDialog,
@@ -63,6 +64,7 @@ import {
   scheduleDetail,
   withUntil,
 } from "@/lib/recurrence"
+import { fillWithText } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import type { MemberBrief } from "@/lib/types/calendar"
 import type { RoutineOut, TaskCreatePayload, TaskOut } from "@/lib/types/task"
@@ -102,8 +104,10 @@ export default function TasksPage({ params }: { params: Promise<{ familyId: stri
     queryKey: ["members", familyId],
     queryFn: () => api.get<MemberBrief[]>(`/families/${familyId}/members`),
   })
-  const { data: routines = [], isLoading: routinesLoading } = useRoutines(familyId)
-  const { data: tasks = [], isLoading: tasksLoading } = useTasks(familyId)
+  const routinesQuery = useRoutines(familyId)
+  const tasksQuery = useTasks(familyId)
+  const { data: routines = [] } = routinesQuery
+  const { data: tasks = [] } = tasksQuery
 
   const createTask = useCreateTask(familyId)
   const updateTask = useUpdateTask(familyId)
@@ -133,7 +137,7 @@ export default function TasksPage({ params }: { params: Promise<{ familyId: stri
   }, [addingRoutine])
 
   const ungrouped = tasks.filter((t) => !t.routine_id)
-  const isLoading = routinesLoading || tasksLoading
+  const load = loadState(routinesQuery, tasksQuery)
 
   function openCreate(routineId?: string) {
     setEditing(undefined)
@@ -249,7 +253,7 @@ export default function TasksPage({ params }: { params: Promise<{ familyId: stri
   return (
     <div className="thin-scrollbar mx-auto flex w-full max-w-2xl flex-col gap-6 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 [&>*]:shrink-0">
       <header className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(14rem,100%)] flex-1">
           <h1 className="font-heading text-xl font-semibold tracking-tight">Chores</h1>
           <p className="text-muted-foreground text-sm">
             Add and edit chores, to-dos and routines. Group chores into routines like Morning or
@@ -302,7 +306,9 @@ export default function TasksPage({ params }: { params: Promise<{ familyId: stri
         </form>
       )}
 
-      {isLoading ? (
+      {load.failed ? (
+        <LoadError what="your chores" offline={load.offline} onRetry={load.retry} />
+      ) : load.waiting ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-16 w-full rounded-2xl" />
@@ -424,7 +430,7 @@ function RoutineSection({
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {renaming ? (
           <form
             onSubmit={(e) => {
@@ -552,10 +558,10 @@ function TaskRow({
   const isRecurring = !!task.rrule
 
   return (
-    <li className="bg-card ring-foreground/5 group flex items-center gap-3 rounded-2xl p-3 shadow-sm ring-1">
+    <li className="bg-card ring-foreground/5 group flex flex-wrap items-center gap-3 rounded-2xl p-3 shadow-sm ring-1">
       <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium leading-tight">
+      <div className="min-w-[6rem] flex-1">
+        <p className="break-words font-medium leading-tight">
           {task.icon && <span className="mr-1.5">{task.icon}</span>}
           {task.title}
         </p>
@@ -595,8 +601,8 @@ function TaskRow({
           <span
             key={m.id}
             title={m.name}
-            className="ring-background flex size-7 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2"
-            style={{ backgroundColor: m.color }}
+            className="ring-background flex size-7 items-center justify-center rounded-full text-[10px] font-semibold ring-2"
+            style={{ ...fillWithText(m.color) }}
           >
             {initials(m.name)}
           </span>
@@ -609,7 +615,7 @@ function TaskRow({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-muted-foreground hover:text-foreground size-6"
+            className="text-muted-foreground hover:text-foreground h-8 w-10 before:hidden"
             aria-label={`Move ${task.title} up`}
             disabled={!canMoveUp}
             onClick={onMoveUp}
@@ -620,7 +626,7 @@ function TaskRow({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-muted-foreground hover:text-foreground size-6"
+            className="text-muted-foreground hover:text-foreground h-8 w-10 before:hidden"
             aria-label={`Move ${task.title} down`}
             disabled={!canMoveDown}
             onClick={onMoveDown}

@@ -37,6 +37,7 @@ import { ScheduleView } from "./schedule-view"
 import { CountdownStrip } from "./countdown-strip"
 import { EventSheet } from "./event-sheet"
 import { FlyerImportDialog } from "./flyer-import-dialog"
+import { LoadError, loadState } from "@/components/load-state"
 import { CalendarSkeleton } from "./calendar-skeleton"
 import { Button } from "@/components/ui/button"
 import {
@@ -247,11 +248,9 @@ export function CalendarView({
   const { hidden, toggle, showAll, hideAll } = useHiddenCalendars(familyId, surface)
 
   const { from, to } = rangeForView(view, anchor, weekSpan)
-  const { data: occurrences = [], isLoading } = useOccurrences(
-    familyId,
-    from,
-    to
-  )
+  const occurrencesQuery = useOccurrences(familyId, from, to)
+  const { data: occurrences = [] } = occurrencesQuery
+  const load = loadState(occurrencesQuery)
 
   // Occurrences shown after applying both filters: the profile filter (strict —
   // only events including the focused member; unassigned family-wide events show
@@ -504,7 +503,7 @@ export function CalendarView({
         )}
       >
         {/* Date navigation */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="outline"
             size={isDevice ? "lg" : "sm"}
@@ -512,11 +511,11 @@ export function CalendarView({
           >
             Today
           </Button>
-          <div className="flex items-center overflow-hidden rounded-lg border">
+          <div className="flex items-center rounded-lg border">
             <Button
               variant="ghost"
               size={isDevice ? "icon" : "icon-sm"}
-              className="rounded-none border-r"
+              className="rounded-none rounded-l-lg border-r before:min-w-0"
               onClick={() => setAnchor(navigate(view, anchor, -1, weekSpan))}
               aria-label="Previous"
             >
@@ -525,7 +524,7 @@ export function CalendarView({
             <Button
               variant="ghost"
               size={isDevice ? "icon" : "icon-sm"}
-              className="rounded-none"
+              className="rounded-none rounded-r-lg before:min-w-0"
               onClick={() => setAnchor(navigate(view, anchor, 1, weekSpan))}
               aria-label="Next"
             >
@@ -534,7 +533,7 @@ export function CalendarView({
           </div>
           <h2
             className={cn(
-              "min-w-0 flex-1 truncate font-heading font-semibold tracking-tight lg:flex-none",
+              "min-w-fit max-w-full flex-1 break-words font-heading font-semibold tracking-tight lg:flex-none",
               isDevice ? "text-2xl" : "text-base sm:text-lg"
             )}
           >
@@ -554,9 +553,8 @@ export function CalendarView({
                 <TabsTrigger
                   key={t.value}
                   value={t.value}
-                  // min-w-0 + tight padding so four labels fit a phone without the
-                  // selected pill spilling out of the bar.
-                  className={cn("min-w-0 flex-1 px-1.5 sm:px-3", isDevice && "px-4 text-base")}
+                  // Tight padding so four labels fit a phone on one row.
+                  className={cn("flex-1 px-1.5 sm:px-3", isDevice ? "min-w-0 px-4 text-base" : "min-w-fit")}
                 >
                   {t.label}
                 </TabsTrigger>
@@ -633,7 +631,9 @@ export function CalendarView({
 
       {/* View content */}
       <div className="thin-scrollbar flex-1 overflow-hidden">
-        {isLoading ? (
+        {load.failed ? (
+          <LoadError className="h-full" what="the calendar" offline={load.offline} onRetry={load.retry} />
+        ) : load.waiting ? (
           <CalendarSkeleton view={view} />
         ) : view === "month" ? (
           <div

@@ -373,6 +373,10 @@ Goal: notifications, offline, accessibility, performance, deploy.
 - [ ] `[FE]` iOS install: show "Add to Home Screen" tooltip when `navigator.standalone === false` + iOS Safari
 - [ ] `[FE]` SW update toast: listen for `controllerchange`, show "Updated — reload to apply" nudge
 - [ ] `[FE]` Accessibility pass (contrast, focus, tap targets, screen-reader labels)
+  - 2026-12-30 (UI audit fixes, not yet merged): text contrast, 200% text on the main phone screens,
+    focus ring and focus return, larger hit areas, reorder by tap, reduce motion, and error/offline states
+    that no longer look empty. Still open: screen-reader pass, checks on the wall tablet and a real phone,
+    and week/month event blocks, which stay small targets.
 - [ ] `[FE]` Kiosk hardening: wake-lock, prevent stray navigation, fullscreen _(wake-lock is in-app (`KeepScreenOn`); stray navigation + fullscreen are solved at the **device** level — pinned full-screen PWA + root watchdog, see [`docs/kiosk/README.md`](./kiosk/README.md))_
 - [ ] `[BE]` Rate limiting on abuse-sensitive routes + `/webhooks/clerk` (Clerk handles login rate-limiting)
 - [ ] `[INFRA]` Nightly SQLite backup task + restore doc

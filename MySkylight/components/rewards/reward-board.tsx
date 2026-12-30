@@ -4,6 +4,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { GiftIcon, Loader2Icon, StarIcon } from "lucide-react"
 
+import { LoadError, loadState } from "@/components/load-state"
 import { useRealtime } from "@/hooks/use-realtime"
 import { useRedeemReward, useRewards, useStarBalances } from "@/hooks/use-rewards"
 import {
@@ -13,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { fillWithText } from "@/lib/colors"
 import { cn } from "@/lib/utils"
 import type { RewardOut, StarBalanceOut } from "@/lib/types/reward"
 
@@ -29,8 +31,11 @@ function initials(name: string) {
 export function RewardBoard({ familyId }: { familyId: string }) {
   useRealtime(familyId)
 
-  const { data: rewards = [], isLoading } = useRewards(familyId)
-  const { data: balances = [] } = useStarBalances(familyId)
+  const rewardsQuery = useRewards(familyId)
+  const balancesQuery = useStarBalances(familyId)
+  const { data: rewards = [] } = rewardsQuery
+  const { data: balances = [] } = balancesQuery
+  const load = loadState(rewardsQuery, balancesQuery)
   const redeem = useRedeemReward(familyId)
 
   const [redeeming, setRedeeming] = useState<RewardOut | undefined>()
@@ -63,7 +68,9 @@ export function RewardBoard({ familyId }: { familyId: string }) {
       </div>
 
       <div className="thin-scrollbar flex-1 overflow-auto p-5">
-        {isLoading ? (
+        {load.failed ? (
+          <LoadError className="h-full" what="the rewards" offline={load.offline} onRetry={load.retry} />
+        ) : load.waiting ? (
           <div className="text-muted-foreground flex h-full items-center justify-center gap-2">
             <Loader2Icon className="size-5 animate-spin" />
             Loading rewards…
@@ -79,14 +86,14 @@ export function RewardBoard({ familyId }: { familyId: string }) {
                     className="bg-card ring-foreground/5 flex items-center gap-3 rounded-2xl p-3 pr-5 shadow-sm ring-1"
                   >
                     <span
-                      className="flex size-12 items-center justify-center rounded-full text-lg font-semibold text-white"
-                      style={{ backgroundColor: b.color }}
+                      className="flex size-12 items-center justify-center rounded-full text-lg font-semibold"
+                      style={{ ...fillWithText(b.color) }}
                     >
                       {initials(b.name)}
                     </span>
                     <div>
                       <p className="font-medium leading-tight">{b.name}</p>
-                      <p className="flex items-center gap-1 text-xl font-bold text-amber-500">
+                      <p className="flex items-center gap-1 text-xl font-bold text-amber-700 dark:text-amber-300">
                         <StarIcon className="size-5 fill-amber-400 text-amber-400" />
                         {b.available}
                       </p>
@@ -115,7 +122,7 @@ export function RewardBoard({ familyId }: { familyId: string }) {
                   >
                     <span className="text-5xl">{reward.icon ?? "🎁"}</span>
                     <span className="font-semibold leading-tight">{reward.name}</span>
-                    <span className="flex items-center gap-1 text-lg font-bold text-amber-500">
+                    <span className="flex items-center gap-1 text-lg font-bold text-amber-700 dark:text-amber-300">
                       <StarIcon className="size-4 fill-amber-400 text-amber-400" />
                       {reward.star_cost}
                     </span>
@@ -151,13 +158,13 @@ export function RewardBoard({ familyId }: { familyId: string }) {
                   )}
                 >
                   <span
-                    className="flex size-11 items-center justify-center rounded-full text-sm font-semibold text-white"
-                    style={{ backgroundColor: b.color }}
+                    className="flex size-11 items-center justify-center rounded-full text-sm font-semibold"
+                    style={{ ...fillWithText(b.color) }}
                   >
                     {initials(b.name)}
                   </span>
                   <span className="flex-1 text-lg font-medium">{b.name}</span>
-                  <span className="flex items-center gap-1 font-semibold text-amber-500">
+                  <span className="flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
                     <StarIcon className="size-4 fill-amber-400 text-amber-400" />
                     {b.available}
                   </span>
