@@ -1,3 +1,4 @@
+import { minutesOn } from "@/lib/event-days"
 import type { OccurrenceOut } from "@/lib/types/calendar"
 
 export interface PositionedEvent {
@@ -15,31 +16,10 @@ export interface PositionedEvent {
  * side-by-side (the standard day/week calendar algorithm), instead of stacking
  * on top of each other.
  */
-export function packDayEvents(evts: OccurrenceOut[]): PositionedEvent[] {
+export function packDayEvents(evts: OccurrenceOut[], day: string): PositionedEvent[] {
   const items: PositionedEvent[] = evts
-    .map((occ) => {
-      const start = new Date(occ.start_dt)
-      const end = new Date(occ.end_dt)
-      const startMin = start.getHours() * 60 + start.getMinutes()
-      // An event ending on a later calendar day (overnight / multi-day) should
-      // run to the bottom of this day's grid, not wrap back to an earlier
-      // minute-of-day (e.g. 10pm–1am must not collapse to a 30-min sliver).
-      const startDay = new Date(
-        start.getFullYear(),
-        start.getMonth(),
-        start.getDate()
-      ).getTime()
-      const endDay = new Date(
-        end.getFullYear(),
-        end.getMonth(),
-        end.getDate()
-      ).getTime()
-      let endMin =
-        endDay > startDay ? 24 * 60 : end.getHours() * 60 + end.getMinutes()
-      // Guarantee a visible minimum slot for zero/negative-length same-day events.
-      if (!Number.isFinite(endMin) || endMin <= startMin) endMin = startMin + 30
-      return { occ, startMin, endMin, col: 0, cols: 1 }
-    })
+    // An overnight or multi-day event takes only the part of it that falls on this day.
+    .map((occ) => ({ occ, ...minutesOn(occ, day), col: 0, cols: 1 }))
     .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin)
 
   const result: PositionedEvent[] = []

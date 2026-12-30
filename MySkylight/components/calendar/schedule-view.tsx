@@ -3,6 +3,7 @@
 import { CalendarPlusIcon, MapPinIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { fillWithText } from "@/lib/colors"
+import { dayCount, lastDay, timeOn } from "@/lib/event-days"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import type { MemberBrief, OccurrenceOut } from "@/lib/types/calendar"
@@ -28,9 +29,16 @@ function relativeDay(dateStr: string) {
   return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
 }
 
-function formatTime(dtStr: string, allDay: boolean) {
-  if (allDay) return "All day"
-  return new Date(dtStr).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+/** The time on `day`, and for a longer event, when it ends. */
+function formatTime(occ: OccurrenceOut, day: string) {
+  const time = timeOn(occ, day)
+  if (dayCount(occ) === 1 || day === lastDay(occ)) return time
+  const until = new Date(`${lastDay(occ)}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  })
+  return `${time} · until ${until}`
 }
 
 function MemberAvatars({ members }: { members: MemberBrief[] }) {
@@ -76,18 +84,19 @@ export function ScheduleView({ occurrences, onEventClick, onAdd }: ScheduleViewP
     )
   }
 
-  // Group by date
+  // Group by date. An event that is still running sits under today, not under the day it began.
+  const todayYMD = toYMD(new Date())
   const groups = new Map<string, OccurrenceOut[]>()
   for (const occ of occurrences) {
-    const key = occ.occurrence_date
+    const running = occ.occurrence_date < todayYMD && lastDay(occ) >= todayYMD
+    const key = running ? todayYMD : occ.occurrence_date
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(occ)
   }
-  const todayYMD = toYMD(new Date())
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col">
-      {[...groups.entries()].map(([date, evts]) => {
+      {[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, evts]) => {
         const isToday = date === todayYMD
         return (
           <div key={date} className="flex gap-3 px-4 py-3 sm:gap-4">
@@ -113,7 +122,7 @@ export function ScheduleView({ occurrences, onEventClick, onAdd }: ScheduleViewP
                   <div className="min-w-0 flex-1">
                     <p className="font-medium leading-snug break-words">{occ.title}</p>
                     <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
-                      {formatTime(occ.start_dt, occ.all_day)}
+                      {formatTime(occ, date)}
                     </p>
                     {occ.location && (
                       <p className="text-muted-foreground mt-0.5 flex items-start gap-1 text-xs">

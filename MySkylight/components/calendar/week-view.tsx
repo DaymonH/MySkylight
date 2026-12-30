@@ -9,6 +9,7 @@ import type { Span } from "@/lib/event-drag"
 import type { WeatherDay } from "@/hooks/use-weather"
 import { WeatherIcon } from "./weather-icon"
 import { packDayEvents, minutesNow, slotTimeFromOffset } from "./event-layout"
+import { fillsDay, groupByDay, timeOn } from "@/lib/event-days"
 import { NowLine } from "./now-line"
 import { useTodayYMD } from "@/hooks/use-today"
 
@@ -134,17 +135,9 @@ export function WeekView({
     el.scrollTop = Math.max(0, y - el.clientHeight / 3)
   }, [availH, weekHasToday]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const byDay = useMemo(() => {
-    const map = new Map<string, OccurrenceOut[]>()
-    for (const occ of occurrences) {
-      const key = occ.occurrence_date
-      if (!map.has(key)) map.set(key, [])
-      map.get(key)!.push(occ)
-    }
-    return map
-  }, [occurrences])
+  const byDay = useMemo(() => groupByDay(occurrences), [occurrences])
 
-  const hasAllDay = occurrences.some((o) => o.all_day)
+  const hasAllDay = days.some((d) => (byDay.get(toYMD(d)) ?? []).some((o) => fillsDay(o, toYMD(d))))
 
   return (
     <div className="flex h-full flex-col">
@@ -203,7 +196,7 @@ export function WeekView({
           </div>
           {days.map((d, i) => {
             const ymd = toYMD(d)
-            const allDay = (byDay.get(ymd) ?? []).filter((o) => o.all_day)
+            const allDay = (byDay.get(ymd) ?? []).filter((o) => fillsDay(o, ymd))
             return (
               <div
                 key={i}
@@ -252,8 +245,8 @@ export function WeekView({
             {days.map((d, i) => {
               const ymd = toYMD(d)
               const isToday = ymd === todayYMD
-              const timed = (byDay.get(ymd) ?? []).filter((o) => !o.all_day)
-              const positioned = packDayEvents(timed)
+              const timed = (byDay.get(ymd) ?? []).filter((o) => !fillsDay(o, ymd))
+              const positioned = packDayEvents(timed, ymd)
               return (
                 <div
                   key={i}
@@ -324,10 +317,7 @@ export function WeekView({
                         </span>
                         {height > 30 && (
                           <span className="block truncate text-[10px]">
-                            {new Date(p.occ.start_dt).toLocaleTimeString([], {
-                              hour: "numeric",
-                              minute: "2-digit",
-                            })}
+                            {timeOn(p.occ, ymd)}
                           </span>
                         )}
                         {onEventMove && drag.canDrag(p.occ) && height > 24 && (

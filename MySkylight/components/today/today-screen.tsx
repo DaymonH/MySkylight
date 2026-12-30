@@ -21,6 +21,7 @@ import { StarPop } from "@/components/tasks/star-pop"
 import { ScrollHint } from "@/components/today/scroll-hint"
 import { MEAL_SLOTS } from "@/lib/types/meal"
 import { fillWithText, readableTextOn } from "@/lib/colors"
+import { dayCount, timeOn } from "@/lib/event-days"
 import { cn } from "@/lib/utils"
 import type { MemberBrief, OccurrenceOut } from "@/lib/types/calendar"
 import type { TaskOccurrenceOut } from "@/lib/types/task"
@@ -121,6 +122,7 @@ function Schedule({
   }, [])
 
   const [showPast, setShowPast] = useState(false)
+  const today = useTodayYMD()
   const sorted = useMemo(() => [...occurrences].sort(eventSort), [occurrences])
   const pastCount = sorted.filter((o) => !o.all_day && new Date(o.end_dt).getTime() <= nowMs).length
   const shown = showPast ? sorted : sorted.filter((o) => o.all_day || new Date(o.end_dt).getTime() > nowMs)
@@ -173,8 +175,8 @@ function Schedule({
                     {o.title}
                   </p>
                   <p className="text-muted-foreground text-sm">
-                    {o.all_day
-                      ? "All day"
+                    {o.all_day || dayCount(o) > 1
+                      ? timeOn(o, today)
                       : `${new Date(o.start_dt).toLocaleTimeString(undefined, timeFmt)} – ${new Date(
                           o.end_dt,
                         ).toLocaleTimeString(undefined, timeFmt)}`}

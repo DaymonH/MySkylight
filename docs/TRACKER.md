@@ -379,8 +379,9 @@ Goal: notifications, offline, accessibility, performance, deploy.
     and week/month event blocks, which stay small targets.
 - [x] `[FE]` `[BE]` 2026-12-30 follow-up: all-day events end on the day after the last day everywhere
   (backend migration 026); weeks start on Monday; the wall Today screen folds finished items and shows
-  "More" when a column continues. Settings on the wall stays open, by choice. Still open: multi-day
-  events appear in the week and month grids on their first day only.
+  "More" when a column continues. Settings on the wall stays open, by choice.
+- [x] `[FE]` 2026-12-30: an event shows on every day it covers in the month, week, day and schedule
+  views and on Today (`lib/event-days.ts`). It repeats per day; there is no bar across days.
 - [ ] `[FE]` Kiosk hardening: wake-lock, prevent stray navigation, fullscreen _(wake-lock is in-app (`KeepScreenOn`); stray navigation + fullscreen are solved at the **device** level — pinned full-screen PWA + root watchdog, see [`docs/kiosk/README.md`](./kiosk/README.md))_
 - [ ] `[BE]` Rate limiting on abuse-sensitive routes + `/webhooks/clerk` (Clerk handles login rate-limiting)
 - [ ] `[INFRA]` Nightly SQLite backup task + restore doc
