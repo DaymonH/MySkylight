@@ -32,17 +32,17 @@ export function addDaysYMD(ymd: string, days: number): string {
   return toYMD(d)
 }
 
-/** Sunday-aligned week containing `ymd` — matches the calendar's week start. */
+/** Monday-to-Sunday week containing `ymd` — matches the calendar's week start. */
 export function weekRangeYMD(ymd: string): { start: string; end: string } {
   const d = parseYMD(ymd)
   const start = new Date(d)
-  start.setDate(d.getDate() - d.getDay()) // getDay(): 0=Sun → Sunday start
+  start.setDate(d.getDate() - ((d.getDay() + 6) % 7)) // getDay(): 0=Sun
   const end = new Date(start)
   end.setDate(start.getDate() + 6)
   return { start: toYMD(start), end: toYMD(end) }
 }
 
-/** The seven YMD dates of the Sunday-aligned week containing `ymd`. */
+/** The seven YMD dates of the week containing `ymd`. */
 export function weekDatesYMD(ymd: string): string[] {
   const { start } = weekRangeYMD(ymd)
   return Array.from({ length: 7 }, (_, i) => addDaysYMD(start, i))

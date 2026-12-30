@@ -23,7 +23,7 @@ interface MonthViewProps {
   compact?: boolean
 }
 
-const DOW_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+const DOW_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 // Large (wall-display) cell metrics, in px — used to fit as many events per day
 // as the row height allows so the whole month shows without scrolling. Approximate;
@@ -56,7 +56,7 @@ export function MonthView({ year, month, occurrences, onDayClick, onEventClick, 
   // Full grid of weeks, padded with the adjacent months' days so the calendar
   // reads as a complete block rather than trailing off into empty cells.
   const cells = useMemo(() => {
-    const startOffset = new Date(year, month, 1).getDay()
+    const startOffset = (new Date(year, month, 1).getDay() + 6) % 7
     const daysInMonth = new Date(year, month + 1, 0).getDate()
     const prevMonthDays = new Date(year, month, 0).getDate()
     const out: { date: Date; inMonth: boolean }[] = []

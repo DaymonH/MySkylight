@@ -123,7 +123,7 @@ frontend (FE) pieces, and **acceptance criteria** (AC) that define "done".
 - **Update (2026-06-25) — week view, missed/overdue, and filters (FE, both surfaces):** the chore
   experience now answers "what day / who / what's overdue" directly. Both the **device kiosk**
   (`components/tasks/chore-board.tsx`) and a **new companion view** (`/app/family/[familyId]/chores`,
-  `components/tasks/chores-panel.tsx`) gained: a **Today / Week** toggle (week adds a Sunday-aligned day
+  `components/tasks/chores-panel.tsx`) gained: a **Today / Week** toggle (week adds a Monday-aligned day
   strip with per-day done/total — matches the calendar's week start), a persistent **"Missed"** section
   surfacing un-done chores from earlier days (14-day lookback, computed *before* the active window so
   within-week misses live in the day strip, not double-counted), and a shared **filter bar**
@@ -317,6 +317,12 @@ frontend (FE) pieces, and **acceptance criteria** (AC) that define "done".
   the same cached queries as the full pages and shares their realtime stream. The full calendar moved to
   **`/device/calendar`** (the sidebar gets a Today tab; the PWA shortcut still opens `/device`, so it lands on
   Today). Phone `/app` is unchanged.
+- **Update (2026-12-30) — less to scroll on the wall:** finished events fold behind "N earlier" and done
+  chores behind "N of M done · Show" (a chore ticked there stays for 8 s). Chore cards are two independent
+  stacks, and a column that continues shows a "More" button.
+- **Update (2026-12-30) — weeks start on Monday** in the calendar, chores and meals.
+- **All-day events:** floating dates at midnight UTC, end = the day after the last day
+  (`lib/all-day.ts`; backend `all_day_span`). Forms show the last day itself.
 - **Update (2026-11-08) — drag to move and resize events (FE only):** in the Day and Week grids, drag a
   timed event to move it (Week: onto any day) or drag its bottom edge to resize it, snapped to 15 min and
   kept inside the visible hours (`hooks/use-event-drag.ts`, maths in `lib/event-drag.ts`). A press only
