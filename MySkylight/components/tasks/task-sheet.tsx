@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useForm, useWatch, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -128,6 +128,29 @@ const selectRepeatValue = (rrule: string): string => {
   if (TASK_RRULE_OPTIONS.some((o) => o.value === base && !o.value.includes("BYDAY"))) return base
   if (isCustomInterval(base)) return CUSTOM_INTERVAL
   return base || "none"
+}
+
+/**
+ * The fields most chores leave alone. Its state lives here so that it resets each
+ * time the sheet opens. Hidden rather than unmounted, so values stay in the form.
+ */
+function MoreOptions({ defaultOpen, forceOpen, children }: { defaultOpen: boolean; forceOpen: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const shown = open || forceOpen
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={shown}
+        onClick={() => setOpen(!shown)}
+        className="text-primary-strong flex min-h-11 w-full items-center justify-between text-sm font-medium"
+      >
+        More options
+        <ChevronDownIcon className={cn("size-4", shown && "rotate-180")} />
+      </button>
+      <div className={shown ? "space-y-5" : "hidden"}>{children}</div>
+    </>
+  )
 }
 
 export function TaskSheet({
@@ -276,132 +299,191 @@ export function TaskSheet({
               {errors.title && <p className="text-destructive text-xs">{errors.title.message}</p>}
             </div>
 
-            {/* Icon */}
-            <div className="space-y-1.5">
-              <Label>Icon</Label>
-              <Controller
-                name="icon"
-                control={control}
-                render={({ field }) => (
-                  <IconPicker value={field.value ?? ""} onChange={field.onChange} />
-                )}
-              />
-            </div>
-
-            {/* Routine */}
-            <div className="space-y-1.5">
-              <Label>Routine</Label>
-              <Controller
-                name="routine_id"
-                control={control}
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_ROUTINE}>No routine</SelectItem>
-                      {routines.map((r) => (
-                        <SelectItem key={r.id} value={r.id}>
-                          {r.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
-
-            {/* Color */}
-            <div className="space-y-2">
-              <Label>Color</Label>
-              <Controller
-                name="color"
-                control={control}
-                render={({ field }) => (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* "Auto" inherits the assigned member's color (or the default). */}
-                    <button
-                      type="button"
-                      aria-label="Automatic color"
-                      aria-pressed={field.value == null}
-                      onClick={() => field.onChange(null)}
-                      className={cn(
-                        "text-muted-foreground flex size-9 items-center justify-center rounded-full border text-[10px] font-medium transition-transform hover:scale-110",
-                        field.value == null && "ring-foreground ring-offset-background ring-2 ring-offset-2",
-                      )}
-                    >
-                      Auto
-                    </button>
-                    {MEMBER_COLORS.map((c) => {
-                      const selected = field.value?.toLowerCase() === c.toLowerCase()
-                      return (
-                        <button
-                          key={c}
-                          type="button"
-                          aria-label={`Color ${c}`}
-                          aria-pressed={selected}
-                          onClick={() => field.onChange(c)}
-                          className={cn(
-                            "flex size-9 items-center justify-center rounded-full transition-transform hover:scale-110",
-                            selected && "ring-foreground ring-offset-background ring-2 ring-offset-2",
-                          )}
-                          style={{ backgroundColor: c }}
-                        >
-                          {selected && <CheckIcon style={{ color: readableTextOn(c) }} className="size-4" />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              />
-              <p className="text-muted-foreground text-xs">
-                &ldquo;Auto&rdquo; uses the assigned member&apos;s color.
-              </p>
-            </div>
-
-            {/* One-off: due date. Recurring (new): start now, or not before a date. */}
-            {!isRecurring && (
-              <div className="space-y-1.5">
-                <Label htmlFor="task-start">Due</Label>
-                <Input id="task-start" type="date" {...register("start_date")} />
-                {errors.start_date && (
-                  <p className="text-destructive text-xs">{errors.start_date.message}</p>
-                )}
-              </div>
-            )}
-            {isRecurring && !editing && !(isPhaseAuto(rrulePattern) && startPinned) && (
+            {/* Members */}
+            {members.length > 0 && (
               <div className="space-y-2">
+                <Label>Assign to</Label>
                 <Controller
-                  name="starts_immediately"
+                  name="member_ids"
                   control={control}
-                  render={({ field }) => (
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id="task-starts-now"
-                        checked={field.value}
-                        onCheckedChange={(v) => field.onChange(v === true)}
-                      />
-                      <Label htmlFor="task-starts-now">Starts immediately</Label>
-                    </div>
-                  )}
+                  render={({ field }) => {
+                    // Preserve rotation order: keep existing ids in place, append new
+                    // selections to the end. (Radix toggle-group reports DOM order.)
+                    const onToggle = (next: string[]) => {
+                      const kept = field.value.filter((id) => next.includes(id))
+                      const added = next.filter((id) => !field.value.includes(id))
+                      field.onChange([...kept, ...added])
+                    }
+                    const move = (idx: number, dir: -1 | 1) => {
+                      const arr = [...field.value]
+                      const j = idx + dir
+                      if (j < 0 || j >= arr.length) return
+                      ;[arr[idx], arr[j]] = [arr[j], arr[idx]]
+                      field.onChange(arr)
+                    }
+                    return (
+                      <>
+                        <ToggleGroup
+                          type="multiple"
+                          variant="outline"
+                          value={field.value}
+                          onValueChange={onToggle}
+                          className="flex flex-wrap justify-start"
+                        >
+                          {members.map((m) => {
+                            const selected = field.value.includes(m.id)
+                            return (
+                              <ToggleGroupItem
+                                key={m.id}
+                                value={m.id}
+                                className="gap-1.5 rounded-full"
+                                style={
+                                  selected
+                                    ? { ...fillWithText(m.color), borderColor: m.color }
+                                    : { borderColor: m.color }
+                                }
+                              >
+                                <span
+                                  className="size-2 rounded-full"
+                                  style={{ backgroundColor: selected ? "#fff" : m.color }}
+                                />
+                                {m.name}
+                              </ToggleGroupItem>
+                            )
+                          })}
+                        </ToggleGroup>
+
+                        {/* Rotation (F27) */}
+                        <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium">Rotate between members</p>
+                            <p className="text-muted-foreground text-xs">
+                              Hands off to the next person on the cadence you choose below.
+                            </p>
+                          </div>
+                          <Controller
+                            name="rotate"
+                            control={control}
+                            render={({ field: rf }) => (
+                              <Switch
+                                checked={rf.value}
+                                onCheckedChange={rf.onChange}
+                                disabled={field.value.length < 2}
+                                aria-label="Rotate between members"
+                              />
+                            )}
+                          />
+                        </div>
+
+                        {rotate && field.value.length >= 2 && (
+                          <div className="space-y-1.5">
+                            {/* Rotation cadence — decoupled from how often the chore repeats. */}
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+                              Rotation cadence
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm whitespace-nowrap">Rotate every</span>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={52}
+                                className="w-16"
+                                aria-label="Rotation interval"
+                                {...register("rotation_interval", { valueAsNumber: true })}
+                              />
+                              <Controller
+                                name="rotation_unit"
+                                control={control}
+                                render={({ field: uf }) => (
+                                  <Select value={uf.value} onValueChange={uf.onChange}>
+                                    <SelectTrigger className="flex-1">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="occurrence">{unitLabel("occurrence")}</SelectItem>
+                                      <SelectItem value="day">{unitLabel("day")}</SelectItem>
+                                      <SelectItem value="week">{unitLabel("week")}</SelectItem>
+                                      <SelectItem value="month">{unitLabel("month")}</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              />
+                            </div>
+                            <p className="text-muted-foreground text-xs">
+                              How often the chore passes to the next person — independent of how often
+                              it repeats. Weeks change on Monday, months on the 1st.
+                            </p>
+
+                            {/* Anchor only matters for calendar-based cadences (not per-occurrence). */}
+                            {rotationUnit !== "occurrence" && (
+                              <div className="flex flex-col gap-1.5 pt-1">
+                                <Label
+                                  htmlFor="task-rotation-anchor"
+                                  className="text-muted-foreground text-xs"
+                                >
+                                  Rotation starts on (optional)
+                                </Label>
+                                <Input
+                                  id="task-rotation-anchor"
+                                  type="date"
+                                  {...register("rotation_anchor_date")}
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                  Which date the rotation cycle counts from. Defaults to the start date.
+                                </p>
+                              </div>
+                            )}
+
+                            <p className="text-muted-foreground pt-1 text-xs font-medium uppercase tracking-wide">
+                              Rotation order
+                            </p>
+                            <ul className="flex flex-col gap-1.5">
+                              {field.value.map((id, idx) => {
+                                const m = members.find((mm) => mm.id === id)
+                                if (!m) return null
+                                return (
+                                  <li
+                                    key={id}
+                                    className="flex items-center gap-2 rounded-xl border px-3 py-2"
+                                  >
+                                    <span className="text-muted-foreground w-4 text-sm tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    <span
+                                      className="size-2.5 rounded-full"
+                                      style={{ backgroundColor: m.color }}
+                                    />
+                                    <span className="flex-1 truncate text-sm">{m.name}</span>
+                                    <Button
+                                      type="button"
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      disabled={idx === 0}
+                                      onClick={() => move(idx, -1)}
+                                      aria-label={`Move ${m.name} up`}
+                                    >
+                                      <ChevronUpIcon />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      disabled={idx === field.value.length - 1}
+                                      onClick={() => move(idx, 1)}
+                                      aria-label={`Move ${m.name} down`}
+                                    >
+                                      <ChevronDownIcon />
+                                    </Button>
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          </div>
+                        )}
+                      </>
+                    )
+                  }}
                 />
-                {!startsImmediately && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="task-start" className="text-muted-foreground text-xs">
-                      Not before
-                    </Label>
-                    <Input
-                      id="task-start"
-                      type="date"
-                      min={todayYMD()}
-                      {...register("start_date")}
-                    />
-                    {errors.start_date && (
-                      <p className="text-destructive text-xs">{errors.start_date.message}</p>
-                    )}
-                  </div>
-                )}
               </div>
             )}
 
@@ -648,6 +730,91 @@ export function TaskSheet({
               />
             </div>
 
+            {/* One-off: due date. Recurring (new): start now, or not before a date. */}
+            {!isRecurring && (
+              <div className="space-y-1.5">
+                <Label htmlFor="task-start">Due</Label>
+                <Input id="task-start" type="date" {...register("start_date")} />
+                {errors.start_date && (
+                  <p className="text-destructive text-xs">{errors.start_date.message}</p>
+                )}
+              </div>
+            )}
+            {isRecurring && !editing && !(isPhaseAuto(rrulePattern) && startPinned) && (
+              <div className="space-y-2">
+                <Controller
+                  name="starts_immediately"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="task-starts-now"
+                        checked={field.value}
+                        onCheckedChange={(v) => field.onChange(v === true)}
+                      />
+                      <Label htmlFor="task-starts-now">Starts immediately</Label>
+                    </div>
+                  )}
+                />
+                {!startsImmediately && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="task-start" className="text-muted-foreground text-xs">
+                      Not before
+                    </Label>
+                    <Input
+                      id="task-start"
+                      type="date"
+                      min={todayYMD()}
+                      {...register("start_date")}
+                    />
+                    {errors.start_date && (
+                      <p className="text-destructive text-xs">{errors.start_date.message}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <MoreOptions
+              defaultOpen={!!editing}
+              forceOpen={!!(errors.star_value || errors.estimated_minutes || errors.description)}
+            >
+            {/* Icon */}
+            <div className="space-y-1.5">
+              <Label>Icon</Label>
+              <Controller
+                name="icon"
+                control={control}
+                render={({ field }) => (
+                  <IconPicker value={field.value ?? ""} onChange={field.onChange} />
+                )}
+              />
+            </div>
+
+            {/* Routine */}
+            <div className="space-y-1.5">
+              <Label>Routine</Label>
+              <Controller
+                name="routine_id"
+                control={control}
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_ROUTINE}>No routine</SelectItem>
+                      {routines.map((r) => (
+                        <SelectItem key={r.id} value={r.id}>
+                          {r.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+
             {/* Stars (F14 rewards) */}
             <div className="space-y-1.5">
               <Label htmlFor="task-stars">Stars for completing ⭐</Label>
@@ -684,199 +851,60 @@ export function TaskSheet({
               </p>
             </div>
 
+            {/* Color */}
+            <div className="space-y-2">
+              <Label>Color</Label>
+              <Controller
+                name="color"
+                control={control}
+                render={({ field }) => (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* "Auto" inherits the assigned member's color (or the default). */}
+                    <button
+                      type="button"
+                      aria-label="Automatic color"
+                      aria-pressed={field.value == null}
+                      onClick={() => field.onChange(null)}
+                      className={cn(
+                        "text-muted-foreground flex size-9 items-center justify-center rounded-full border text-[10px] font-medium transition-transform hover:scale-110",
+                        field.value == null && "ring-foreground ring-offset-background ring-2 ring-offset-2",
+                      )}
+                    >
+                      Auto
+                    </button>
+                    {MEMBER_COLORS.map((c) => {
+                      const selected = field.value?.toLowerCase() === c.toLowerCase()
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          aria-label={`Color ${c}`}
+                          aria-pressed={selected}
+                          onClick={() => field.onChange(c)}
+                          className={cn(
+                            "flex size-9 items-center justify-center rounded-full transition-transform hover:scale-110",
+                            selected && "ring-foreground ring-offset-background ring-2 ring-offset-2",
+                          )}
+                          style={{ backgroundColor: c }}
+                        >
+                          {selected && <CheckIcon style={{ color: readableTextOn(c) }} className="size-4" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              />
+              <p className="text-muted-foreground text-xs">
+                &ldquo;Auto&rdquo; uses the assigned member&apos;s color.
+              </p>
+            </div>
+
             {/* Notes */}
             <div className="space-y-1.5">
               <Label htmlFor="task-notes">Notes</Label>
               <Textarea id="task-notes" {...register("description")} placeholder="Add notes" />
             </div>
-
-            {/* Members */}
-            {members.length > 0 && (
-              <div className="space-y-2">
-                <Label>Assign to</Label>
-                <Controller
-                  name="member_ids"
-                  control={control}
-                  render={({ field }) => {
-                    // Preserve rotation order: keep existing ids in place, append new
-                    // selections to the end. (Radix toggle-group reports DOM order.)
-                    const onToggle = (next: string[]) => {
-                      const kept = field.value.filter((id) => next.includes(id))
-                      const added = next.filter((id) => !field.value.includes(id))
-                      field.onChange([...kept, ...added])
-                    }
-                    const move = (idx: number, dir: -1 | 1) => {
-                      const arr = [...field.value]
-                      const j = idx + dir
-                      if (j < 0 || j >= arr.length) return
-                      ;[arr[idx], arr[j]] = [arr[j], arr[idx]]
-                      field.onChange(arr)
-                    }
-                    return (
-                      <>
-                        <ToggleGroup
-                          type="multiple"
-                          variant="outline"
-                          value={field.value}
-                          onValueChange={onToggle}
-                          className="flex flex-wrap justify-start"
-                        >
-                          {members.map((m) => {
-                            const selected = field.value.includes(m.id)
-                            return (
-                              <ToggleGroupItem
-                                key={m.id}
-                                value={m.id}
-                                className="gap-1.5 rounded-full"
-                                style={
-                                  selected
-                                    ? { ...fillWithText(m.color), borderColor: m.color }
-                                    : { borderColor: m.color }
-                                }
-                              >
-                                <span
-                                  className="size-2 rounded-full"
-                                  style={{ backgroundColor: selected ? "#fff" : m.color }}
-                                />
-                                {m.name}
-                              </ToggleGroupItem>
-                            )
-                          })}
-                        </ToggleGroup>
-
-                        {/* Rotation (F27) */}
-                        <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium">Rotate between members</p>
-                            <p className="text-muted-foreground text-xs">
-                              Hands off to the next person on the cadence you choose below.
-                            </p>
-                          </div>
-                          <Controller
-                            name="rotate"
-                            control={control}
-                            render={({ field: rf }) => (
-                              <Switch
-                                checked={rf.value}
-                                onCheckedChange={rf.onChange}
-                                disabled={field.value.length < 2}
-                                aria-label="Rotate between members"
-                              />
-                            )}
-                          />
-                        </div>
-
-                        {rotate && field.value.length >= 2 && (
-                          <div className="space-y-1.5">
-                            {/* Rotation cadence — decoupled from how often the chore repeats. */}
-                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
-                              Rotation cadence
-                            </p>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm whitespace-nowrap">Rotate every</span>
-                              <Input
-                                type="number"
-                                min={1}
-                                max={52}
-                                className="w-16"
-                                aria-label="Rotation interval"
-                                {...register("rotation_interval", { valueAsNumber: true })}
-                              />
-                              <Controller
-                                name="rotation_unit"
-                                control={control}
-                                render={({ field: uf }) => (
-                                  <Select value={uf.value} onValueChange={uf.onChange}>
-                                    <SelectTrigger className="flex-1">
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="occurrence">{unitLabel("occurrence")}</SelectItem>
-                                      <SelectItem value="day">{unitLabel("day")}</SelectItem>
-                                      <SelectItem value="week">{unitLabel("week")}</SelectItem>
-                                      <SelectItem value="month">{unitLabel("month")}</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                )}
-                              />
-                            </div>
-                            <p className="text-muted-foreground text-xs">
-                              How often the chore passes to the next person — independent of how often
-                              it repeats. Weeks change on Monday, months on the 1st.
-                            </p>
-
-                            {/* Anchor only matters for calendar-based cadences (not per-occurrence). */}
-                            {rotationUnit !== "occurrence" && (
-                              <div className="flex flex-col gap-1.5 pt-1">
-                                <Label
-                                  htmlFor="task-rotation-anchor"
-                                  className="text-muted-foreground text-xs"
-                                >
-                                  Rotation starts on (optional)
-                                </Label>
-                                <Input
-                                  id="task-rotation-anchor"
-                                  type="date"
-                                  {...register("rotation_anchor_date")}
-                                />
-                                <p className="text-muted-foreground text-xs">
-                                  Which date the rotation cycle counts from. Defaults to the start date.
-                                </p>
-                              </div>
-                            )}
-
-                            <p className="text-muted-foreground pt-1 text-xs font-medium uppercase tracking-wide">
-                              Rotation order
-                            </p>
-                            <ul className="flex flex-col gap-1.5">
-                              {field.value.map((id, idx) => {
-                                const m = members.find((mm) => mm.id === id)
-                                if (!m) return null
-                                return (
-                                  <li
-                                    key={id}
-                                    className="flex items-center gap-2 rounded-xl border px-3 py-2"
-                                  >
-                                    <span className="text-muted-foreground w-4 text-sm tabular-nums">
-                                      {idx + 1}
-                                    </span>
-                                    <span
-                                      className="size-2.5 rounded-full"
-                                      style={{ backgroundColor: m.color }}
-                                    />
-                                    <span className="flex-1 truncate text-sm">{m.name}</span>
-                                    <Button
-                                      type="button"
-                                      size="icon-sm"
-                                      variant="ghost"
-                                      disabled={idx === 0}
-                                      onClick={() => move(idx, -1)}
-                                      aria-label={`Move ${m.name} up`}
-                                    >
-                                      <ChevronUpIcon />
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      size="icon-sm"
-                                      variant="ghost"
-                                      disabled={idx === field.value.length - 1}
-                                      onClick={() => move(idx, 1)}
-                                      aria-label={`Move ${m.name} down`}
-                                    >
-                                      <ChevronDownIcon />
-                                    </Button>
-                                  </li>
-                                )
-                              })}
-                            </ul>
-                          </div>
-                        )}
-                      </>
-                    )
-                  }}
-                />
-              </div>
-            )}
+            </MoreOptions>
           </div>
 
           {/* Footer */}

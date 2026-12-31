@@ -203,7 +203,6 @@ export default function InvitationsPage({ params }: { params: Promise<{ familyId
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-heading text-xl font-bold tracking-tight">Invitations</h1>
-          <p className="text-muted-foreground text-sm">Invite people to share this calendar.</p>
         </div>
         <Button size="sm" variant={adding ? "outline" : "default"} onClick={() => setAdding((v) => !v)}>
           {adding ? <><XIcon /> Cancel</> : <><MailPlusIcon /> Invite</>}

@@ -384,6 +384,10 @@ Goal: notifications, offline, accessibility, performance, deploy.
   views and on Today (`lib/event-days.ts`). It repeats per day; there is no bar across days.
 - [x] `[FE]` 2026-12-30: four selectable looks (Warm, Calm, Bold, Compact) and a wall text size in
   Settings; rules in `docs/DESIGN.md`. Not yet checked on the wall tablet.
+- [x] `[FE]` 2026-12-30: phone screens put content first, the new chore form asks who and how often first,
+  the offline state is shown, and the app icon is the coral calendar. Not yet checked on a real phone.
+- [x] `[FE]` 2026-12-30: the meals day strip no longer marks the server's "today" (a different day in the
+  evening, west of UTC).
 - [ ] `[FE]` Kiosk hardening: wake-lock, prevent stray navigation, fullscreen _(wake-lock is in-app (`KeepScreenOn`); stray navigation + fullscreen are solved at the **device** level — pinned full-screen PWA + root watchdog, see [`docs/kiosk/README.md`](./kiosk/README.md))_
 - [ ] `[BE]` Rate limiting on abuse-sensitive routes + `/webhooks/clerk` (Clerk handles login rate-limiting)
 - [ ] `[INFRA]` Nightly SQLite backup task + restore doc

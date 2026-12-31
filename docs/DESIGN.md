@@ -28,7 +28,8 @@ Light and dark on both.
 
 ## Identity
 
-Not decided: the one idea, the mark and the app icon.
+The mark and app icon is a white calendar on a coral rounded square (`public/icon-*.png`, `app/favicon.ico`).
+The one idea is not decided.
 
 ## Looks
 
@@ -78,6 +79,14 @@ Lucide icons. Chores may carry an emoji chosen by the family.
 
 Star pop and confetti on completion; both stop with reduce motion.
 
+## Phone screens
+
+- Content first: today's items on top. Filters open from one button and stay open while a filter is on.
+  "Missed" chores fold to one line below today. No explanation sentence under a page title.
+- New chore: title, who, how often, when. Everything else behind "More options".
+- Offline: a bar says so and counts unsent changes (`components/offline-bar.tsx`); list items added
+  offline show "Waiting to send". Changes are held in memory, so the app must stay open.
+
 ## Voice
 
 The UI says "chore" and "to-do", never "task". The rest is not decided.
@@ -93,8 +102,7 @@ See `docs/FEATURES.md`.
 
 ## Not decided yet
 
-- The one idea, the mark and the app icon (the installed icon is still an older "SC" mark).
-- What each phone screen leads with, the new-chore field order, the offline state.
+- The one idea. The wall rail still shows a letter M, not the calendar mark.
 - Dislikes, voice, success number.
 
 ## Decision log
@@ -105,3 +113,7 @@ See `docs/FEATURES.md`.
 | 2026-12-30 | Wall Today keeps both columns and folds finished items | fit more without hiding either |
 | 2026-12-30 | Wall Settings stays open to children | owner's choice |
 | 2026-12-30 | Four selectable looks, plus a wall text size | owner wants each look available; screen size not measured |
+| 2026-12-30 | Phone screens put content first | the first event started past half of a small screen |
+| 2026-12-30 | New chore form asks who and how often first | owner's choice |
+| 2026-12-30 | Coral calendar mark replaces the "SC" icon | the old icon belonged to another app |
+| 2026-12-30 | Offline state is shown | a silent queue invited double entry |

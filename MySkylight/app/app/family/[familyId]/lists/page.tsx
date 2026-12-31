@@ -1,7 +1,7 @@
 "use client"
 
 import { use, useState, useEffect, useRef, useDeferredValue } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { onlineManager, useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
   CheckIcon,
@@ -36,6 +36,7 @@ import { useApi } from "@/hooks/use-api"
 import { useRealtime } from "@/hooks/use-realtime"
 import {
   useAddItem,
+  useWaitingItems,
   useClearCompleted,
   useCreateList,
   useDeleteItem,
@@ -153,9 +154,6 @@ export default function ListsPage({ params }: { params: Promise<{ familyId: stri
     <div className="thin-scrollbar mx-auto flex w-full max-w-2xl flex-col gap-6 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 [&>*]:shrink-0">
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-xl font-semibold tracking-tight">Lists &amp; groceries</h1>
-        <p className="text-muted-foreground text-sm">
-          Shared to-do and grocery lists the whole family can check off — live on every screen.
-        </p>
       </header>
 
       {/* List selector */}
@@ -292,6 +290,7 @@ function ListPanel({
   onDeleted: () => void
 }) {
   const addItem = useAddItem(familyId)
+  const waitingItems = useWaitingItems(familyId, list.id)
   const toggleItem = useToggleItem(familyId)
   const updateItem = useUpdateItem(familyId)
   const deleteItem = useDeleteItem(familyId)
@@ -327,6 +326,8 @@ function ListPanel({
       setQuickText("")
       return
     }
+    // With no network the request waits; clear the box now so it is not typed twice.
+    if (!onlineManager.isOnline()) setQuickText("")
     addItem.mutate(
       {
         listId: list.id,
@@ -562,10 +563,21 @@ function ListPanel({
             placeholder={isGrocery ? "Add a grocery…" : "Add a to-do…"}
             maxLength={500}
           />
-          <Button type="submit" size="icon" aria-label="Add item" disabled={addItem.isPending || !quickText.trim()}>
+          <Button type="submit" size="icon" aria-label="Add item" disabled={(addItem.isPending && !addItem.isPaused) || !quickText.trim()}>
             <PlusIcon />
           </Button>
         </form>
+      )}
+
+      {waitingItems.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {waitingItems.map((item, i) => (
+            <li key={i} className="flex items-center justify-between gap-3 rounded-2xl border border-dashed p-3">
+              <span className="min-w-0 break-words">{item.text}</span>
+              <span className="text-muted-foreground shrink-0 text-xs">Waiting to send</span>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/* Suggestions from what this family has added before */}
