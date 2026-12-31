@@ -124,10 +124,6 @@ export default function MealsPage({
         <h1 className="font-heading text-xl font-semibold tracking-tight">
           Meals &amp; recipes
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Plan the week, save recipes, and turn them into a grocery list in a
-          couple taps.
-        </p>
       </header>
 
       <Tabs defaultValue="week" className="gap-4">

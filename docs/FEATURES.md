@@ -312,6 +312,8 @@ frontend (FE) pieces, and **acceptance criteria** (AC) that define "done".
 - **AC:** All four views render the same events correctly, including recurring + all-day.
 - **Looks and text size** (2026-12-30): Settings offers Warm, Calm, Bold and Compact looks, separate from
   the colour theme and stored per device; the wall also offers three text sizes. See `docs/DESIGN.md`.
+- **Phone layout** (2026-12-30): filters open from one button, "Missed" chores are folded, and an offline
+  bar counts unsent changes.
 - **Events of several days** (2026-12-30) show on every day they cover (`lib/event-days.ts`): a timed one
   as a block from its start on the first day, in the all-day row on whole days, and "Until …" on the last.
 - **Update (2026-11-08) — Today screen is the kiosk's landing view:** `/device` is now **Today**

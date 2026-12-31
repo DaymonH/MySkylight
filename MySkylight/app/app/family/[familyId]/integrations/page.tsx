@@ -97,10 +97,6 @@ export default function IntegrationsPage({
         <h1 className="font-heading text-xl font-semibold tracking-tight">
           Calendar sync
         </h1>
-        <p className="text-muted-foreground text-sm">
-          Connect Google or Apple, or subscribe to a calendar feed, to mirror
-          their events here.
-        </p>
       </header>
 
       <div className="text-muted-foreground bg-muted/50 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-sm">

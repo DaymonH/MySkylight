@@ -3,6 +3,7 @@ import { CalendarDaysIcon } from "lucide-react"
 import { SettingsButton } from "@/components/settings-dialog"
 import { FamilyMenu } from "@/components/family-menu"
 import { BottomNav } from "@/components/bottom-nav"
+import { OfflineBar } from "@/components/offline-bar"
 import { SurfaceMarker } from "@/components/surface-marker"
 
 export const metadata = { title: "MySkylight" }
@@ -32,6 +33,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <SettingsButton />
         </div>
       </header>
+      <OfflineBar />
       <main className="flex min-h-0 flex-1 flex-col">{children}</main>
       <BottomNav />
     </div>

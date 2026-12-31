@@ -1,7 +1,7 @@
 "use client"
 
 import { mediaUrl } from "@/lib/media"
-import { Fragment, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useMemo, useState, useSyncExternalStore } from "react"
 import { toast } from "sonner"
 import {
   CalendarPlusIcon,
@@ -85,6 +85,7 @@ function isoDate(d: Date): string {
   const day = String(d.getDate()).padStart(2, "0")
   return `${d.getFullYear()}-${m}-${day}`
 }
+const noSubscribe = () => () => {}
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 
 /**
@@ -109,7 +110,10 @@ export function WeekPlanner({
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
   const weekStartISO = isoDate(weekStart)
   const weekEndISO = isoDate(addDays(weekStart, 6))
-  const todayISO = isoDate(new Date())
+  // The server draws the first frame in its own time zone, and React keeps those class
+  // names, so "today" is only marked once running in the browser.
+  const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false)
+  const todayISO = inBrowser ? isoDate(new Date()) : ""
   const isCurrentWeek = todayISO >= weekStartISO && todayISO <= weekEndISO
 
   // On the current week the list carries on into next week, so fetch both.
@@ -152,14 +156,6 @@ export function WeekPlanner({
     nextStart,
     6,
   ).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
-
-  // Land on today when this week opens (the grid is long on a phone). Once per week shown.
-  const scrolledFor = useRef<string | null>(null)
-  useEffect(() => {
-    if (load.waiting || load.failed || !isCurrentWeek || scrolledFor.current === weekStartISO) return
-    scrolledFor.current = weekStartISO
-    document.getElementById(`meal-day-${todayISO}`)?.scrollIntoView({ block: "start" })
-  }, [load.waiting, load.failed, isCurrentWeek, weekStartISO, todayISO])
 
   function jumpTo(iso: string) {
     const scroll = () =>

@@ -255,10 +255,6 @@ export default function TasksPage({ params }: { params: Promise<{ familyId: stri
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-[min(14rem,100%)] flex-1">
           <h1 className="font-heading text-xl font-semibold tracking-tight">Chores</h1>
-          <p className="text-muted-foreground text-sm">
-            Add and edit chores, to-dos and routines. Group chores into routines like Morning or
-            Bedtime — they show up as checkable cards on the device.
-          </p>
         </div>
         <ChoresViewSwitch familyId={familyId} value="edit" />
       </header>

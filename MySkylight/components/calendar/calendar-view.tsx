@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  PlusIcon,
+  ListFilterIcon, PlusIcon,
   SparklesIcon,
 } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
@@ -247,6 +247,9 @@ export function CalendarView({
     [accounts],
   )
   const { hidden, toggle, showAll, hideAll } = useHiddenCalendars(familyId, surface)
+
+  const [showFilters, setShowFilters] = useState(false)
+  const filterActive = !!effectiveMemberId || hidden.size > 0
 
   const { from, to } = rangeForView(view, anchor, weekSpan)
   const occurrencesQuery = useOccurrences(familyId, from, to)
@@ -493,6 +496,10 @@ export function CalendarView({
         { label: "Day", value: "day" },
       ]
 
+  // Always open on wider screens; on a phone only when asked, or while a filter is on.
+  const filtersShown =
+    (members.length > 0 || (isPhone && calendarSources.length > 1)) && (!isPhone || showFilters || filterActive)
+
   return (
     <div className="flex h-full flex-col">
       {/* Toolbar */}
@@ -504,6 +511,19 @@ export function CalendarView({
       >
         {/* Date navigation */}
         <div className="flex flex-wrap items-center gap-1.5">
+          {/* Phone: the people and calendar filters open from here, so events come first. */}
+          {isPhone && (members.length > 0 || calendarSources.length > 1) && (
+            <Button
+              variant={filterActive ? "default" : "outline"}
+              size="icon-sm"
+              className="order-last ml-auto"
+              aria-label="Filter the calendar"
+              aria-expanded={filtersShown}
+              onClick={() => setShowFilters((v) => !v)}
+            >
+              <ListFilterIcon />
+            </Button>
+          )}
           <Button
             variant="outline"
             size={isDevice ? "lg" : "sm"}
@@ -600,12 +620,13 @@ export function CalendarView({
       {/* Member filter + countdowns share one horizontal band so they don't eat
           two full rows of vertical space on the wide wall display; they stack
           only on narrow phone screens. */}
-      {(members.length > 0 || hasCountdowns || (isPhone && calendarSources.length > 1)) && (
+      {(filtersShown || hasCountdowns) && (
         <div className="flex flex-col border-b lg:flex-row lg:items-stretch">
           {/* Profile switcher — filter the calendar to one member (device + app) */}
           <div
             className={cn(
-              "flex items-center lg:flex-shrink-0",
+              "items-center lg:flex-shrink-0",
+              filtersShown ? "flex" : "hidden",
               hasCountdowns && "border-b lg:border-r lg:border-b-0"
             )}
           >
@@ -624,6 +645,7 @@ export function CalendarView({
             occurrences={visibleCountdowns}
             onEventClick={openEdit}
             large={isDevice}
+            inline={isPhone}
             className="min-w-0 lg:flex-1"
           />
         </div>

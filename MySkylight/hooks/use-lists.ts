@@ -1,6 +1,6 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useApi } from "@/hooks/use-api"
 import type {
   ListSuggestion,
@@ -54,10 +54,23 @@ export function useDeleteList(familyId: string) {
 
 // ── Items ─────────────────────────────────────────────────────────────────────
 
+const addItemKey = (familyId: string) => ["list-item-add", familyId]
+
+/** Items added without a network, still waiting to be sent. */
+export function useWaitingItems(familyId: string, listId: string): ListItemCreatePayload[] {
+  return useMutationState({
+    filters: { mutationKey: addItemKey(familyId), predicate: (m) => m.state.isPaused },
+    select: (m) => m.state.variables as { listId: string; data: ListItemCreatePayload },
+  })
+    .filter((v) => v.listId === listId)
+    .map((v) => v.data)
+}
+
 export function useAddItem(familyId: string) {
   const api = useApi()
   const qc = useQueryClient()
   return useMutation({
+    mutationKey: addItemKey(familyId),
     mutationFn: ({ listId, data }: { listId: string; data: ListItemCreatePayload }) =>
       api.post<ListItemOut>(`/families/${familyId}/lists/${listId}/items`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["lists", familyId] }),

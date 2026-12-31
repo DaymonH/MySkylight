@@ -9,7 +9,9 @@ import {
   CalendarArrowDownIcon,
   CalendarClockIcon,
   CheckIcon,
+  ChevronDownIcon,
   EllipsisVerticalIcon,
+  ListFilterIcon,
   PartyPopperIcon,
   StarIcon,
   Undo2Icon,
@@ -17,6 +19,7 @@ import {
 import { toast } from "sonner"
 
 import { ChoresViewSwitch } from "@/components/chores-view-switch"
+import { Button } from "@/components/ui/button"
 import { useApi } from "@/hooks/use-api"
 import { LoadError, loadState } from "@/components/load-state"
 import { useRealtime } from "@/hooks/use-realtime"
@@ -110,6 +113,9 @@ export function ChoresPanel({ familyId }: { familyId: string }) {
     if (window.location.hash === "#week") setView("week")
   }, [])
   const [filters, setFilters] = useState<ChoreFilters>(DEFAULT_FILTERS)
+  const [showFilters, setShowFilters] = useState(false)
+  const filtersShown = showFilters || filtersActive(filters)
+  const [showMissed, setShowMissed] = useState(false)
 
   const week = weekRangeYMD(today)
   const mainFrom = view === "today" ? today : week.start
@@ -288,19 +294,22 @@ export function ChoresPanel({ familyId }: { familyId: string }) {
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-[min(12rem,100%)] flex-1">
           <h1 className="font-heading text-xl font-semibold tracking-tight">Chores</h1>
-          <p className="text-muted-foreground text-sm">
-            Tap the circle to mark a chore done.
-          </p>
         </div>
         <ChoresViewSwitch familyId={familyId} value={view} onChange={setView} />
+        <Button
+          variant={filtersActive(filters) ? "default" : "outline"}
+          size="icon"
+          aria-label="Filter chores"
+          aria-expanded={filtersShown}
+          onClick={() => setShowFilters((v) => !v)}
+        >
+          <ListFilterIcon />
+        </Button>
       </header>
 
-      <ChoreFilterBar
-        filters={filters}
-        onChange={setFilters}
-        members={members}
-        routines={routines}
-      />
+      {filtersShown && (
+        <ChoreFilterBar filters={filters} onChange={setFilters} members={members} routines={routines} />
+      )}
 
       {load.failed ? (
         <LoadError what="your chores" offline={load.offline} onRetry={load.retry} />
@@ -326,48 +335,6 @@ export function ChoresPanel({ familyId }: { familyId: string }) {
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          {overdueItems.length > 0 && (
-            <section className="flex flex-col gap-2 rounded-2xl border border-amber-300/60 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
-              <header className="flex flex-wrap items-center gap-2">
-                <AlertTriangleIcon className="size-4 text-amber-600 dark:text-amber-400" />
-                <h2 className="text-sm font-semibold">Missed ({overdueItems.length})</h2>
-                <span className="text-muted-foreground ml-auto text-xs">Still not done</span>
-                {canManage && (
-                  <ClearMissedButton
-                    familyId={familyId}
-                    through={overdueTo}
-                    count={overdueItems.length}
-                  />
-                )}
-              </header>
-              <ul className="flex flex-col gap-2">
-                {overdueItems.map((o) => (
-                  <ChoreListRow
-                    key={`overdue-${o.task_id}-${o.occurrence_date}`}
-                    occurrence={o}
-                    // Show whoever still owes it (the filter already decided the row shows).
-                    visibleMembers={o.members.filter(
-                      (m) => !o.completed_member_ids.includes(m.id),
-                    )}
-                    routineName={o.routine_id ? routineName.get(o.routine_id) : undefined}
-                    canManage={canManage}
-                    allMembers={members}
-                    canMove={movableByTaskId.get(o.task_id) ?? false}
-                    today={today}
-                    subLabel={dayLabel(o.occurrence_date, today)}
-                    onToggle={(mid) => toggle(o, mid)}
-                    onSwap={(mid) => swapTo(o, mid)}
-                    onSkip={(scope) => skip(o, scope)}
-                    onReset={() => resetRotation(o)}
-                    onMoveToToday={() => moveToToday(o)}
-                    canDefer={freqByTaskId.get(o.task_id) !== "daily"}
-                    onDefer={() => deferOccurrence(o)}
-                  />
-                ))}
-              </ul>
-            </section>
-          )}
-
           {dayGroups.map((g) => (
             <section key={g.date} className="flex flex-col gap-2">
               {(view === "week" || dayGroups.length > 1) && (
@@ -398,6 +365,58 @@ export function ChoresPanel({ familyId }: { familyId: string }) {
               </ul>
             </section>
           ))}
+
+          {overdueItems.length > 0 && (
+            <section className="flex flex-col gap-2 rounded-2xl border border-amber-300/60 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
+              <header className="flex flex-wrap items-center gap-2">
+                <AlertTriangleIcon className="size-4 text-amber-600 dark:text-amber-400" />
+                <h2 className="text-sm font-semibold">
+                  <button
+                    type="button"
+                    aria-expanded={showMissed}
+                    onClick={() => setShowMissed((v) => !v)}
+                    className="touch-target relative flex items-center gap-1"
+                  >
+                    Missed ({overdueItems.length})
+                    <ChevronDownIcon className={cn("size-4", showMissed && "rotate-180")} />
+                  </button>
+                </h2>
+                <span className="ml-auto" />
+                {canManage && showMissed && (
+                  <ClearMissedButton
+                    familyId={familyId}
+                    through={overdueTo}
+                    count={overdueItems.length}
+                  />
+                )}
+              </header>
+              <ul className={cn("flex-col gap-2", showMissed ? "flex" : "hidden")}>
+                {overdueItems.map((o) => (
+                  <ChoreListRow
+                    key={`overdue-${o.task_id}-${o.occurrence_date}`}
+                    occurrence={o}
+                    // Show whoever still owes it (the filter already decided the row shows).
+                    visibleMembers={o.members.filter(
+                      (m) => !o.completed_member_ids.includes(m.id),
+                    )}
+                    routineName={o.routine_id ? routineName.get(o.routine_id) : undefined}
+                    canManage={canManage}
+                    allMembers={members}
+                    canMove={movableByTaskId.get(o.task_id) ?? false}
+                    today={today}
+                    subLabel={dayLabel(o.occurrence_date, today)}
+                    onToggle={(mid) => toggle(o, mid)}
+                    onSwap={(mid) => swapTo(o, mid)}
+                    onSkip={(scope) => skip(o, scope)}
+                    onReset={() => resetRotation(o)}
+                    onMoveToToday={() => moveToToday(o)}
+                    canDefer={freqByTaskId.get(o.task_id) !== "daily"}
+                    onDefer={() => deferOccurrence(o)}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       )}
     </div>

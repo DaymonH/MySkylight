@@ -7,6 +7,8 @@ interface CountdownStripProps {
   occurrences: OccurrenceOut[]
   onEventClick: (occ: OccurrenceOut) => void
   large?: boolean
+  /** One-line tiles, for phones. */
+  inline?: boolean
   /** Extra classes from the caller (borders/flex when sharing a band). */
   className?: string
 }
@@ -15,6 +17,7 @@ export function CountdownStrip({
   occurrences,
   onEventClick,
   large = false,
+  inline = false,
   className,
 }: CountdownStripProps) {
   // The strip is fed a forward window (up to a year), so a recurring countdown
@@ -34,10 +37,10 @@ export function CountdownStrip({
 
   return (
     <div className={cn("px-3", large ? "py-2.5 lg:px-5" : "py-2", className)}>
-      <p className="text-muted-foreground mb-1.5 text-[10px] font-medium tracking-wide uppercase">
+      <p className={cn("text-muted-foreground mb-1.5 text-[10px] font-medium tracking-wide uppercase", inline && "sr-only")}>
         Countdowns
       </p>
-      <div className="no-scrollbar flex gap-2.5 overflow-x-auto">
+      <div className={cn("no-scrollbar flex gap-2.5 overflow-x-auto", inline && "flex-wrap")}>
         {countdowns.map((occ) => {
           const isToday = occ.days_until === 0
           return (
@@ -50,6 +53,8 @@ export function CountdownStrip({
               className={cn(
                 "bg-card ring-foreground/5 relative flex flex-shrink-0 flex-col items-center gap-0.5 overflow-hidden rounded-xl px-3 text-center shadow-sm ring-1 transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow",
                 large ? "min-w-[5.5rem] py-2" : "min-w-[4.75rem] py-1.5",
+                // Phone: one line each, so the calendar starts higher.
+                inline && "min-h-11 flex-row items-baseline justify-center gap-1.5 pt-2.5",
               )}
             >
               {/* color accent bar */}
