@@ -100,16 +100,16 @@ export function ScheduleView({ occurrences, onEventClick, onAdd }: ScheduleViewP
       {[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, evts]) => {
         const isToday = date === todayYMD
         return (
-          <div key={date} className="flex gap-3 px-4 py-3 sm:gap-4">
-            {/* Date column */}
-            <div className="w-20 flex-shrink-0 pt-1 sm:w-24">
+          <div key={date} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:gap-4">
+            {/* A heading on a phone, so events get the full width; a column beside them from sm up. */}
+            <div className="sm:w-24 sm:flex-shrink-0 sm:pt-1">
               <p className={cn("text-sm font-semibold", isToday ? "text-primary" : "text-foreground")}>
                 {relativeDay(date)}
               </p>
             </div>
 
             {/* Events */}
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex min-w-0 flex-col gap-2 sm:flex-1">
               {evts.map((occ, i) => (
                 <button
                   key={i}
