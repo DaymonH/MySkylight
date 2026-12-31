@@ -75,7 +75,7 @@ started by Termux:Boot). Gotchas that cost hours — don't rediscover them:
 - The PWA is a Kiwi *shortcut*, not an app: `docs/kiosk/make-launch-recipe.py` extracts its launch
   recipe; `docs/kiosk/install-to-tablet.sh` installs everything. Unpinning pauses the watchdog 30 min.
 - Browsers must keep cookies (Clerk dev-instance handshake), and `/manifest.json` /
-  `/device-manifest.json` must be reachable without login (PR #11) for Chrome to offer "Install app".
+  `/device-manifest.json` must be reachable without login (listed in `proxy.ts`) for Chrome to offer "Install app".
 
 ## Never edit
 `.env*` / secrets. `NEXT_PUBLIC_*` are the only client-exposed vars.
