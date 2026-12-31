@@ -22,8 +22,8 @@ Light and dark on both.
 
 ## Taste
 
-- **Likes:** the owner wants to choose between four looks in Settings rather than fix one.
-- **Dislikes:** not decided.
+- **Likes:** the Warm look (the default). All four looks stay selectable in Settings.
+- **Dislikes:** wasted space, such as a phone column that holds only the word "Today".
 - **Rejected looks, and why:** none.
 
 ## Identity
@@ -83,6 +83,7 @@ Star pop and confetti on completion; both stop with reduce motion.
 
 - Content first: today's items on top. Filters open from one button and stay open while a filter is on.
   "Missed" chores fold to one line below today. No explanation sentence under a page title.
+- Full width: a label that heads a group goes above it on a phone, not in a side column.
 - New chore: title, who, how often, when. Everything else behind "More options".
 - Offline: a bar says so and counts unsent changes (`components/offline-bar.tsx`); list items added
   offline show "Waiting to send". Changes are held in memory, so the app must stay open.
@@ -103,7 +104,7 @@ See `docs/FEATURES.md`.
 ## Not decided yet
 
 - The one idea. The wall rail still shows a letter M, not the calendar mark.
-- Dislikes, voice, success number.
+- Voice, success number.
 
 ## Decision log
 
@@ -117,3 +118,5 @@ See `docs/FEATURES.md`.
 | 2026-12-30 | New chore form asks who and how often first | owner's choice |
 | 2026-12-30 | Coral calendar mark replaces the "SC" icon | the old icon belonged to another app |
 | 2026-12-30 | Offline state is shown | a silent queue invited double entry |
+| 2026-12-30 | Warm stays the default look | owner likes it most |
+| 2026-12-30 | Phone schedule puts the day above its events | the side column wasted width |
