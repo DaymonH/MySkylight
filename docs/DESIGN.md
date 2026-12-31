@@ -29,7 +29,9 @@ Light and dark on both.
 ## Identity
 
 The mark and app icon is a white calendar on a coral rounded square (`public/icon-*.png`, `app/favicon.ico`).
-The one idea is not decided.
+The one idea is **a colour for each person**: wherever something belongs to someone (events, chores,
+stars, wall columns), their colour and initial or name show it. Colour never stands alone. Member
+colours are not reused to decorate things that belong to nobody.
 
 ## Looks
 
@@ -90,7 +92,8 @@ Star pop and confetti on completion; both stop with reduce motion.
 
 ## Voice
 
-The UI says "chore" and "to-do", never "task". The rest is not decided.
+Plain and friendly: short, warm sentences and no jokes ("All done for today."). An error says what failed
+and what to do next. The UI says "chore" and "to-do", never "task".
 
 ## Screens
 
@@ -103,8 +106,8 @@ See `docs/FEATURES.md`.
 
 ## Not decided yet
 
-- The one idea. The wall rail still shows a letter M, not the calendar mark.
-- Voice, success number.
+- The success number.
+- The wall rail still shows a letter M, not the calendar mark.
 
 ## Decision log
 
@@ -120,3 +123,5 @@ See `docs/FEATURES.md`.
 | 2026-12-30 | Offline state is shown | a silent queue invited double entry |
 | 2026-12-30 | Warm stays the default look | owner likes it most |
 | 2026-12-30 | Phone schedule puts the day above its events | the side column wasted width |
+| 2026-12-30 | Identity: a colour for each person | owner's choice |
+| 2026-12-30 | Voice: plain and friendly | owner's choice |
