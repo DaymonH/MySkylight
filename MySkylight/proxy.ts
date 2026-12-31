@@ -6,6 +6,10 @@ const isPublicRoute = createRouteMatcher([
   "/invite/accept(.*)",
   "/api/webhooks/(.*)",
   "/api/health",
+  // Browsers fetch `<link rel="manifest">` without cookies, so behind the login these
+  // 404 and the app can't be installed. They hold only the name, icons and start URL.
+  "/manifest.json",
+  "/device-manifest.json",
 ])
 
 export default clerkMiddleware(async (auth, req) => {
