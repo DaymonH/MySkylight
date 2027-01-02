@@ -30,6 +30,8 @@ Backend canonical docs cross-reference here; its API surface is in `docs/PLAN.md
 
 ## Stack & key conventions
 - **Next.js 16 App Router** — newer, breaking changes vs training data. **Read `node_modules/next/dist/docs/` before writing routing/data code** (see `MySkylight/AGENTS.md`).
+- **Households vs recipe boxes (F31):** `/recipes` is the relatives' recipes-only surface. A membership can
+  be a recipe box, so pick "my family" with `homeMemberships()` from `lib/memberships.ts`, never `[0]`.
 - **Clerk** auth. **All data goes through the shared `apiRequest` helper (`lib/api.ts`) — never `fetch` the backend yourself.** `apiRequest` calls the API **directly** from the browser (`NEXT_PUBLIC_API_BASE_URL`) with a Clerk token handed over by `ApiAuthBridge` → `lib/api-auth.ts`, and falls back to the server-side proxy `app/api/backend/[...path]/route.ts` (which mints and caches the Clerk JWT) when there is no base URL, no token, a 401, or a direct request that never connected. The direct path skips a billed serverless invocation, a possible cold start and a Clerk round trip per request. POST/PATCH are *not* re-sent through the proxy after a thrown error (could double-create).
 - **TanStack Query** for server state; **shadcn/ui** + Tailwind v4 + radix + lucide; **next-themes**.
 - **Realtime:** SSE subscription that live-updates the device; reconnect on `visibilitychange` (iOS drops SSE when backgrounded).

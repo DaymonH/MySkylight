@@ -8,17 +8,13 @@ import { useEffect } from "react"
 import { Loader2Icon } from "lucide-react"
 import { CalendarView } from "@/components/calendar/calendar-view"
 import { LoadError, loadState } from "@/components/load-state"
+import { homeMemberships, recipeBoxes, type Membership } from "@/lib/memberships"
 
 interface MeResponse {
   id: string
   email: string
   first_name: string | null
-}
-
-interface MembershipResponse {
-  id: string
-  family_id: string
-  role: "owner" | "adult" | "child" | "viewer"
+  can_create_home?: boolean
 }
 
 export default function AppHomePage() {
@@ -34,20 +30,28 @@ export default function AppHomePage() {
 
   const membershipsQuery = useQuery({
     queryKey: ["me", "memberships"],
-    queryFn: () => api.get<MembershipResponse[]>("/me/memberships"),
+    queryFn: () => api.get<Membership[]>("/me/memberships"),
     enabled: !!meQuery.data,
   })
 
-  const familyId = membershipsQuery.data?.[0]?.family_id
+  const familyId = homeMemberships(membershipsQuery.data ?? [])[0]?.family_id
+  // Relatives with only a recipe box, and accounts that may only make one, live at /recipes.
+  const belongsInRecipes =
+    recipeBoxes(membershipsQuery.data ?? []).length > 0 || meQuery.data?.can_create_home === false
 
   // Onboarding is only for a user the server says has no family. A failed
   // request is not that: the backend creates the user on first contact, so
   // sending an error here would offer a second family to an existing one.
   const hasNoFamily =
-    membershipsQuery.data?.length === 0 && !membershipsQuery.isFetching && !membershipsQuery.isError
+    !!membershipsQuery.data &&
+    !familyId &&
+    !membershipsQuery.isFetching &&
+    !membershipsQuery.isError
   useEffect(() => {
-    if (hasNoFamily) router.push("/app/onboarding")
-  }, [hasNoFamily, router])
+    if (!hasNoFamily) return
+    if (belongsInRecipes) router.replace("/recipes")
+    else router.push("/app/onboarding")
+  }, [hasNoFamily, belongsInRecipes, router])
 
   // `memberships` waits on `me`, so ask about it only once `me` has answered.
   const load = loadState(meQuery.data ? membershipsQuery : meQuery)

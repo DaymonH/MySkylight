@@ -1,0 +1,17 @@
+{
+  "id": "/recipes",
+  "name": "Recipe Box",
+  "short_name": "Recipes",
+  "description": "Save and cook your recipes",
+  "start_url": "/recipes",
+  "display": "standalone",
+  "background_color": "#fcf4eb",
+  "theme_color": "#cb3c20",
+  "orientation": "any",
+  "icons": [
+    { "src": "/recipes-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/recipes-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/recipes-icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/recipes-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

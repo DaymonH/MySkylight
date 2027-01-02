@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { CalendarDaysIcon, CheckCircle2Icon } from "lucide-react"
@@ -30,6 +30,15 @@ export default function OnboardingPage() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [step, setStep] = useState<"family" | "done">("family")
+
+  // A relative's account can't make a household; send it to recipes before it tries.
+  const { data: me } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => api.get<{ can_create_home?: boolean }>("/me"),
+  })
+  useEffect(() => {
+    if (me?.can_create_home === false) router.replace("/recipes")
+  }, [me, router])
 
   const {
     register,

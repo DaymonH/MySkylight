@@ -56,10 +56,11 @@ export function RecipeDetailSheet({
   recipe: RecipeOut | null
   canManage: boolean
   onEdit: () => void
-  onAddToGroceries: (servings: number | null) => void
+  /** Left out where there is no meal planner (a recipe box): hides groceries and "Made" counts. */
+  onAddToGroceries?: (servings: number | null) => void
   onToggleFavorite: () => void
   onRate: (rating: number | null) => void
-  aggregating: boolean
+  aggregating?: boolean
 }) {
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
@@ -94,10 +95,10 @@ function DetailBody({
   recipe: RecipeOut
   canManage: boolean
   onEdit: () => void
-  onAddToGroceries: (servings: number | null) => void
+  onAddToGroceries?: (servings: number | null) => void
   onToggleFavorite: () => void
   onRate: (rating: number | null) => void
-  aggregating: boolean
+  aggregating?: boolean
 }) {
   const base = recipe.servings && recipe.servings > 0 ? recipe.servings : null
   const [servings, setServings] = useState<number | null>(base)
@@ -133,7 +134,7 @@ function DetailBody({
           ) : (
             recipe.rating && <RecipeStars value={recipe.rating} />
           )}
-          <span>{usageLabel(recipe)}</span>
+          {onAddToGroceries && <span>{usageLabel(recipe)}</span>}
         </div>
       </SheetHeader>
 
@@ -185,15 +186,17 @@ function DetailBody({
         </Button>
         {canManage && (
           <>
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1"
-              onClick={() => onAddToGroceries(scaled ? servings : null)}
-              disabled={aggregating || recipe.ingredients.length === 0}
-            >
-              <ShoppingCartIcon /> Groceries
-            </Button>
+            {onAddToGroceries && (
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => onAddToGroceries(scaled ? servings : null)}
+                disabled={aggregating || recipe.ingredients.length === 0}
+              >
+                <ShoppingCartIcon /> Groceries
+              </Button>
+            )}
             <Button type="button" className="flex-1" onClick={onEdit}>
               <PencilIcon /> Edit
             </Button>

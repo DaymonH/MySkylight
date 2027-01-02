@@ -7,10 +7,12 @@ import { z } from "zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
-  CheckIcon, ClockIcon, CopyIcon, LinkIcon, MailPlusIcon, MailIcon, ShieldAlertIcon, Trash2Icon, XIcon,
+  ClockIcon, LinkIcon, MailPlusIcon, MailIcon, ShieldAlertIcon, Trash2Icon, XIcon,
 } from "lucide-react"
 
 import { useApi } from "@/hooks/use-api"
+import { InviteLink } from "@/components/invite-link"
+import { RecipeBoxInvites } from "@/components/meals/recipe-box-invites"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -83,7 +85,6 @@ export default function InvitationsPage({ params }: { params: Promise<{ familyId
   const api = useApi()
   const qc = useQueryClient()
   const [adding, setAdding] = useState(false)
-  const [copiedId, setCopiedId] = useState<string | null>(null)
   // Bring the invite form into view when it opens so its button isn't below the fold.
   const addFormRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -169,18 +170,6 @@ export default function InvitationsPage({ params }: { params: Promise<{ familyId
     },
     onError: () => toast.error("Couldn't revoke the invitation. Please try again."),
   })
-
-  async function copyLink(inv: InvitationOut) {
-    const url = `${window.location.origin}/invite/accept?token=${encodeURIComponent(inv.token)}`
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopiedId(inv.id)
-      setTimeout(() => setCopiedId((c) => (c === inv.id ? null : c)), 2000)
-      toast.success("Invite link copied")
-    } catch {
-      toast.error("Couldn't copy. Long-press the field to copy manually.")
-    }
-  }
 
   if (memberships && !canManage) {
     return (
@@ -299,7 +288,6 @@ export default function InvitationsPage({ params }: { params: Promise<{ familyId
         <ul className="flex flex-col gap-2">
           {invitations.map((inv) => {
             const days = daysUntil(inv.expires_at)
-            const copied = copiedId === inv.id
             return (
               <li
                 key={inv.id}
@@ -352,20 +340,17 @@ export default function InvitationsPage({ params }: { params: Promise<{ familyId
                     </AlertDialogContent>
                   </AlertDialog>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => copyLink(inv)}
+                <InviteLink
+                  path={`/families/${familyId}/invitations/${inv.id}/link`}
                   disabled={days <= 0}
-                >
-                  {copied ? <><CheckIcon /> Copied!</> : <><CopyIcon /> Copy invite link</>}
-                </Button>
+                />
               </li>
             )
           })}
         </ul>
       )}
+
+      {canManage && <RecipeBoxInvites familyId={familyId} />}
     </div>
   )
 }

@@ -8,25 +8,13 @@ import { BookOpenIcon, PlusIcon, SparklesIcon, UtensilsCrossedIcon } from "lucid
 
 import { useApi } from "@/hooks/use-api"
 import { useRealtime } from "@/hooks/use-realtime"
-import {
-  useAggregateGrocery,
-  useCreateRecipe,
-  useDeleteRecipe,
-  useRecipes,
-  useSetRecipeImage,
-  useUpdateRecipe,
-} from "@/hooks/use-meals"
+import { useAggregateGrocery, useRecipes, useUpdateRecipe } from "@/hooks/use-meals"
 import { GroceryBuildDialog } from "@/components/meals/grocery-build-dialog"
 import { RecipeImportDialog } from "@/components/meals/recipe-import-dialog"
 import { RecipeDetailSheet } from "@/components/meals/recipe-detail-sheet"
 import { RecipeLibrary } from "@/components/meals/recipe-library"
 import { WeekPlanner } from "@/components/meals/week-planner"
-import {
-  RecipeSheet,
-  type RecipeFormValues,
-  toRecipePayload,
-} from "@/components/meals/recipe-sheet"
-import { splitRemotePhoto } from "@/lib/recipe-photo"
+import { RecipeEditor } from "@/components/meals/recipe-editor"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { AggregatedLine, RecipeOut } from "@/lib/types/meal"
@@ -174,7 +162,7 @@ export default function MealsPage({
         </TabsContent>
       </Tabs>
 
-      <RecipeSheetContainer
+      <RecipeEditor
         familyId={familyId}
         state={recipeSheet}
         onClose={() => setRecipeSheet({ open: false })}
@@ -212,71 +200,5 @@ export default function MealsPage({
         defaultListName={build.name}
       />
     </div>
-  )
-}
-
-// ── Recipe sheet wiring (create + edit/delete) ────────────────────────────────
-
-function RecipeSheetContainer({
-  familyId,
-  state,
-  onClose,
-}: {
-  familyId: string
-  state: { open: boolean; editing?: RecipeOut }
-  onClose: () => void
-}) {
-  const createRecipe = useCreateRecipe(familyId)
-  const updateRecipe = useUpdateRecipe(familyId)
-  const deleteRecipe = useDeleteRecipe(familyId)
-  const setPhoto = useSetRecipeImage(familyId)
-  const editing = state.editing
-
-  async function handleSubmit(values: RecipeFormValues) {
-    // A photo URL from another site is copied to our server once the recipe is saved.
-    const { payload, remote } = splitRemotePhoto(toRecipePayload(values))
-    try {
-      const saved = editing
-        ? await updateRecipe.mutateAsync({ recipeId: editing.id, data: payload })
-        : await createRecipe.mutateAsync(payload)
-      if (remote) {
-        try {
-          await setPhoto.mutateAsync({ recipeId: saved.id, url: remote, referer: payload.source_url })
-        } catch {
-          toast.warning("Recipe saved, but its photo couldn't be saved. Check the link and try again.")
-          onClose()
-          return
-        }
-      }
-      onClose()
-      toast.success(editing ? "Recipe saved" : "Recipe created")
-    } catch {
-      toast.error(
-        editing ? "Couldn't save the recipe. Please try again." : "Couldn't create the recipe. Please try again."
-      )
-    }
-  }
-
-  function handleDelete() {
-    if (!editing) return
-    deleteRecipe.mutate(editing.id, {
-      onSuccess: () => {
-        onClose()
-        toast.success("Recipe deleted")
-      },
-      onError: () => toast.error("Couldn't delete the recipe."),
-    })
-  }
-
-  return (
-    <RecipeSheet
-      open={state.open}
-      onClose={onClose}
-      onSubmit={handleSubmit}
-      onDelete={editing ? handleDelete : undefined}
-      isPending={createRecipe.isPending || updateRecipe.isPending || setPhoto.isPending}
-      isDeleting={deleteRecipe.isPending}
-      editing={editing}
-    />
   )
 }

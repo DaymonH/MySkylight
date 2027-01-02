@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { MenuIcon } from "lucide-react"
+import { BookOpenIcon, MenuIcon } from "lucide-react"
 
 import { useApi } from "@/hooks/use-api"
 import { Button } from "@/components/ui/button"
@@ -11,26 +11,27 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { homeMemberships, recipeBoxes, type Membership } from "@/lib/memberships"
 import { appNav, isActive, type NavItem } from "@/components/app-nav-items"
 import { cn } from "@/lib/utils"
 
-interface MembershipResponse {
-  id: string
-  family_id: string
-  role: "owner" | "adult" | "child" | "viewer"
-}
 
 /** The signed-in user's family + whether they can manage it (shared with the bottom bar). */
 export function useFamilyNav() {
   const api = useApi()
   const { data: memberships } = useQuery({
     queryKey: ["me", "memberships"],
-    queryFn: () => api.get<MembershipResponse[]>("/me/memberships"),
+    queryFn: () => api.get<Membership[]>("/me/memberships"),
   })
-  const membership = memberships?.[0]
+  const membership = homeMemberships(memberships ?? [])[0]
   if (!membership) return null
   const canManage = membership.role === "owner" || membership.role === "adult"
-  return { familyId: membership.family_id, canManage, nav: appNav(membership.family_id) }
+  const nav = appNav(membership.family_id)
+  // Someone in a household who was also invited to a relative's recipe box.
+  if (recipeBoxes(memberships ?? []).length > 0) {
+    nav.main.push({ label: "Recipe boxes", href: "/recipes", icon: BookOpenIcon })
+  }
+  return { familyId: membership.family_id, canManage, nav }
 }
 
 export function NavMenuItem({ item, pathname }: { item: NavItem; pathname: string }) {
