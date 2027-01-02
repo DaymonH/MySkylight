@@ -152,6 +152,7 @@ Both talk to one **FastAPI + SQLite** backend. Changes on a phone appear on the 
 Family 1───* Membership *───1 User
 Family 1───* Member            (a person shown on the calendar; may or may not have a User login)
 Family 1───* Invitation        (pending invite; optional member_id → claim an existing Member on accept)
+Family.kind = home | recipes   (a recipes family is a relative's recipe box, F31: recipes and sharing only)
 Family 1───* Device            (linked screen; settings: sleep, orientation, default view)
 Family 1───* Calendar 1───* Event
 Event  *───* Member            (assignment → color coding)          [EventAssignment]

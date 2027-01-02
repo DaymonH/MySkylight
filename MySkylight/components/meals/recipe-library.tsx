@@ -66,9 +66,10 @@ export function RecipeLibrary({
   canManage: boolean
   onOpen: (r: RecipeOut) => void
   onEdit: (r: RecipeOut) => void
-  onAddToGroceries: (r: RecipeOut) => void
+  /** Left out where there is no meal planner (a recipe box): hides groceries and "Made" counts. */
+  onAddToGroceries?: (r: RecipeOut) => void
   onToggleFavorite: (r: RecipeOut) => void
-  aggregating: boolean
+  aggregating?: boolean
 }) {
   const [query, setQuery] = useState("")
   const [onlyFavs, setOnlyFavs] = useState(false)
@@ -150,7 +151,7 @@ export function RecipeLibrary({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {SORTS.map((s) => (
+            {SORTS.filter((s) => onAddToGroceries || (s.value !== "recent" && s.value !== "most")).map((s) => (
               <SelectItem key={s.value} value={s.value}>
                 {s.label}
               </SelectItem>
@@ -203,7 +204,7 @@ export function RecipeLibrary({
               canManage={canManage}
               onOpen={() => onOpen(recipe)}
               onEdit={() => onEdit(recipe)}
-              onAddToGroceries={() => onAddToGroceries(recipe)}
+              onAddToGroceries={onAddToGroceries && (() => onAddToGroceries(recipe))}
               onToggleFavorite={() => onToggleFavorite(recipe)}
               aggregating={aggregating}
             />
@@ -227,9 +228,9 @@ function RecipeCard({
   canManage: boolean
   onOpen: () => void
   onEdit: () => void
-  onAddToGroceries: () => void
+  onAddToGroceries?: () => void
   onToggleFavorite: () => void
-  aggregating: boolean
+  aggregating?: boolean
 }) {
   const total = (recipe.prep_minutes ?? 0) + (recipe.cook_minutes ?? 0)
   return (
@@ -296,7 +297,7 @@ function RecipeCard({
 
       <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
         {recipe.rating && <RecipeStars value={recipe.rating} size="size-3.5" />}
-        <span>{usageLabel(recipe)}</span>
+        {onAddToGroceries && <span>{usageLabel(recipe)}</span>}
       </div>
 
       {recipe.tags.length > 0 && (
@@ -309,7 +310,7 @@ function RecipeCard({
         </div>
       )}
 
-      {canManage && (
+      {canManage && onAddToGroceries && (
         <Button
           variant="outline"
           size="sm"

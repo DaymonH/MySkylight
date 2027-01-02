@@ -997,6 +997,25 @@ frontend (FE) pieces, and **acceptance criteria** (AC) that define "done".
 
 ---
 
+### F31 — Recipe boxes for relatives
+
+- **Approach:** A relative gets their own private **recipe box** and nothing else. A box is a `Family` with
+  `kind="recipes"`; recipes, AI import and invitations work as they do for a household.
+- **BE:** migration `027` (`families.kind`, `ai_usage`). The server refuses a box every route not listed in
+  `app/services/recipe_box.py`. Only owners/adults of a household (or `HOME_FAMILY_CREATORS`) can create a
+  family. `…/recipe-box-invites` makes a box and an invitation to it; `…/link` turns any invitation into a
+  Clerk sign-up link (`services/magic_link.py`). AI imports are capped per user per day, plus a shared cap
+  for box users. Recipe photos are in the nightly backup.
+- **FE:** `/recipes` (its own manifest and icon): library, photo/link import, recipe, cook mode, share and
+  rename. Invite a relative from **Invitations** in `/app`. Screens that need "my family" pick a household
+  through `lib/memberships.ts`.
+- **AC:** From one link a relative makes an account and lands in their own box; they can add and read
+  recipes there and cannot reach anything of the household's; the household cannot read the box.
+- **Status (2027-01-01):** built; checked end to end locally with stand-ins for Clerk and Gemini.
+- **Not built:** several photos per import, pasted text, PDF, sending a recipe to another box.
+
+---
+
 ## Feature → phase index
 
 | Phase | Features                                             |
@@ -1010,6 +1029,6 @@ frontend (FE) pieces, and **acceptance criteria** (AC) that define "done".
 |     6 | F17, F15 (AI recipes + URL/photo recipe import)      |
 |     7 | **F25** ☑, **F18** (Google), **F20** (Apple) _(F19/F21/F22 descoped)_ |
 |     8 | F09, F12                                             |
-|     9 | notifications, offline, a11y, deploy (cross-cutting), **F29** |
+|     9 | notifications, offline, a11y, deploy (cross-cutting), **F29**, **F31** |
 
 _\* foundational scaffolding begins in Phase 0, completed in Phase 1._

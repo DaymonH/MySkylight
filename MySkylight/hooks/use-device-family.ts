@@ -5,12 +5,9 @@ import { useQuery } from "@tanstack/react-query"
 
 import { useApi } from "@/hooks/use-api"
 import { ApiError } from "@/lib/api-client"
+import { homeMemberships, type Membership } from "@/lib/memberships"
 
-export interface Membership {
-  id: string
-  family_id: string
-  role: "owner" | "adult" | "child" | "viewer"
-}
+export type { Membership }
 
 export type DeviceFamilyStatus =
   | "loading"
@@ -62,7 +59,7 @@ export function useDeviceFamily(): DeviceFamily {
     },
   })
 
-  const familyId = query.data?.[0]?.family_id
+  const familyId = homeMemberships(query.data ?? [])[0]?.family_id
 
   let status: DeviceFamilyStatus
   if (isLoaded && !user) status = "unauthorized"

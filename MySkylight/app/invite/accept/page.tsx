@@ -19,6 +19,7 @@ interface AcceptResult {
   role: string
   member_id: string
   already_member: boolean
+  family_kind?: "home" | "recipes"
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -32,6 +33,9 @@ function Shell({ children }: { children: React.ReactNode }) {
 function AcceptInner() {
   const searchParams = useSearchParams()
   const token = searchParams.get("token")
+  // Set on recipe box links, so the wording fits before we know anything else.
+  const forRecipes = searchParams.get("to") === "recipes"
+  const homeHref = forRecipes ? "/recipes" : "/app"
   const { isLoaded, isSignedIn } = useUser()
   const api = useApi()
   const router = useRouter()
@@ -40,11 +44,26 @@ function AcceptInner() {
 
   const accept = useMutation({
     mutationFn: (t: string) => api.post<AcceptResult>("/invitations/accept", { token: t }),
-    onSuccess: () => {
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["me", "memberships"] })
-      setTimeout(() => router.push("/app"), 1600)
+      const next = res.family_kind === "recipes" ? `/recipes?box=${res.family_id}` : "/app"
+      setTimeout(() => router.push(next), 1600)
     },
   })
+
+  // Clerk adds these when someone arrives from an invite link without being signed in.
+  // Hand them to its sign-up (or sign-in) form, then come back here to accept.
+  const ticket = searchParams.get("__clerk_ticket")
+  const ticketStatus = searchParams.get("__clerk_status")
+  const returnTo = `/invite/accept?${forRecipes ? "to=recipes&" : ""}token=${encodeURIComponent(token ?? "")}`
+  const useTicket = isLoaded && !isSignedIn && !!token && !!ticket
+  useEffect(() => {
+    if (!useTicket) return
+    const page = ticketStatus === "sign_in" ? "/sign-in" : "/sign-up"
+    const q = new URLSearchParams({ __clerk_ticket: ticket, redirect_url: returnTo })
+    if (ticketStatus) q.set("__clerk_status", ticketStatus)
+    router.replace(`${page}?${q}`)
+  }, [useTicket, ticket, ticketStatus, returnTo, router])
 
   // Accept exactly once, as soon as we have a signed-in user and a token.
   useEffect(() => {
@@ -71,8 +90,8 @@ function AcceptInner() {
     )
   }
 
-  // 2. Clerk still loading.
-  if (!isLoaded) {
+  // 2. Clerk still loading, or on the way to sign-up.
+  if (!isLoaded || useTicket) {
     return (
       <Shell>
         <CardContent className="flex items-center justify-center gap-2 py-10 text-muted-foreground text-sm">
@@ -84,7 +103,6 @@ function AcceptInner() {
 
   // 3. Signed out → prompt to sign in / up, returning here afterwards.
   if (!isSignedIn) {
-    const returnTo = `/invite/accept?token=${encodeURIComponent(token)}`
     const q = `redirect_url=${encodeURIComponent(returnTo)}`
     return (
       <Shell>
@@ -94,7 +112,9 @@ function AcceptInner() {
           </span>
           <CardTitle className="text-xl">You&apos;re invited!</CardTitle>
           <CardDescription>
-            Sign in or create an account to join this family calendar.
+            {forRecipes
+              ? "Sign in or create an account to join this recipe box."
+              : "Sign in or create an account to join this family calendar."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
@@ -117,7 +137,9 @@ function AcceptInner() {
         ? "This invitation has expired. Ask the family to send a new one."
         : status === 404
           ? "This invitation is no longer valid — it may have been used already or revoked."
-          : "Something went wrong accepting this invite. Please try again."
+          : status === 409
+            ? "This link is for the person you invited. Send it to them instead."
+            : "Something went wrong accepting this invite. Please try again."
     return (
       <Shell>
         <CardHeader className="items-center text-center">
@@ -129,7 +151,7 @@ function AcceptInner() {
         </CardHeader>
         <CardContent>
           <Button asChild variant="outline" className="w-full">
-            <Link href="/app">Go to my calendar</Link>
+            <Link href={homeHref}>{forRecipes ? "Go to my recipes" : "Go to my calendar"}</Link>
           </Button>
         </CardContent>
       </Shell>
@@ -146,9 +168,15 @@ function AcceptInner() {
             {alreadyMember ? <CheckCircle2Icon className="size-6" /> : <PartyPopperIcon className="size-6" />}
           </span>
           <CardTitle className="text-xl">
-            {alreadyMember ? "You're already in this family" : "You're in!"}
+            {!alreadyMember
+              ? "You're in!"
+              : forRecipes
+                ? "You're already in this recipe box"
+                : "You're already in this family"}
           </CardTitle>
-          <CardDescription>Taking you to the calendar…</CardDescription>
+          <CardDescription>
+            Taking you to the {forRecipes ? "recipes" : "calendar"}…
+          </CardDescription>
         </CardHeader>
       </Shell>
     )
@@ -158,7 +186,7 @@ function AcceptInner() {
   return (
     <Shell>
       <CardContent className="flex items-center justify-center gap-2 py-10 text-muted-foreground text-sm">
-        <Loader2Icon className="size-4 animate-spin" /> Joining the family…
+        <Loader2Icon className="size-4 animate-spin" /> Joining{forRecipes ? " the recipe box" : " the family"}…
       </CardContent>
     </Shell>
   )

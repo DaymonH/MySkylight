@@ -10,6 +10,7 @@ const isPublicRoute = createRouteMatcher([
   // 404 and the app can't be installed. They hold only the name, icons and start URL.
   "/manifest.json",
   "/device-manifest.json",
+  "/recipes-manifest.json",
 ])
 
 export default clerkMiddleware(async (auth, req) => {

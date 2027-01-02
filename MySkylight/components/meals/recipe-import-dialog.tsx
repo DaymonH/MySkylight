@@ -59,6 +59,8 @@ function draftToForm(d: RecipeDraft): RecipeFormValues {
 }
 
 function aiErrorMessage(err: unknown): string {
+  // The daily cap: the server's message says when to try again.
+  if (err instanceof ApiError && err.status === 429) return err.message
   if (err instanceof ApiError && err.status === 503) {
     return "AI import isn't set up yet — add a Gemini API key on the server."
   }

@@ -404,6 +404,12 @@ Goal: notifications, offline, accessibility, performance, deploy.
 
 ---
 
+### Recipe boxes for relatives (F31) — 2027-01-01
+
+- [x] Server-enforced recipe boxes, invite links, AI daily cap, recipe photo backup
+- [x] `/recipes` surface and relative invites on the Invitations page
+- [ ] Import: several photos, pasted text, PDF, clearer errors, keep the original photo
+
 ### Notes / parking lot
 
 - Native mobile (Expo/React Native) deferred — PWA first; API stays client-agnostic (PLAN §9).
